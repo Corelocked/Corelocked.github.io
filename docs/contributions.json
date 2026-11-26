@@ -6138,7 +6138,7 @@
   },
   "2025": {
     "Corelocked": {
-      "totalContributions": 120,
+      "totalContributions": 119,
       "weeks": [
         {
           "contributionDays": [
@@ -7620,7 +7620,7 @@
               "weekday": 1
             },
             {
-              "contributionCount": 1,
+              "contributionCount": 0,
               "date": "2025-09-23",
               "weekday": 2
             },
