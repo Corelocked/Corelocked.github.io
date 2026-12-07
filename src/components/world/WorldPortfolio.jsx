@@ -5,7 +5,7 @@ import WorldChat from './WorldChat';
 import WorldMusic from './WorldMusic';
 import { useGitHubContributions } from '../../hooks/useGitHubContributions';
 import { daylightAt } from './worldState';
-import { arrivalPosition, courtyardRadius, destinations, destinationPath, islandBounds, sectionFromLocation } from './destinations';
+import { arrivalPosition, campApproach, courtyardRadius, destinations, destinationPath, islandBounds, pondApproach, sectionFromLocation } from './destinations';
 import './WorldPortfolio.css';
 import playerSkin from '../../assets/skins/player.png';
 
@@ -23,11 +23,14 @@ export default function WorldPortfolio() {
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
   const [playing, setPlaying] = useState(false);
+  const [swimming, setSwimming] = useState(false);
   const [entered, setEntered] = useState(false);
   const [nearby, setNearby] = useState(null);
   const position = useRef({ ...arrivalPosition, yaw: 0 });
   const map = useRef(null);
   const mapPlayer = useRef(null);
+  const mapCoords = useRef(null);
+  const [visited, setVisited] = useState(() => new Set());
   const [help, setHelp] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
   const [chatOpen, setChatOpen] = useState(false);
@@ -44,16 +47,22 @@ export default function WorldPortfolio() {
     onInteract: id => navigate(destinationPath(id)),
     onGuide: () => navigate('/#guide'),
     onPause: () => setPlaying(false),
-    onNearby: setNearby,
+    onSwimming: setSwimming,
+    onNearby: target => {
+      setNearby(target);
+      if (target) setVisited(prev => prev.has(target.id) ? prev : new Set([...prev, target.id]));
+    },
     onPosition: next => {
       position.current=next;
       mapPlayer.current?.setAttribute('transform',mapTransform(next));
       map.current?.setAttribute('aria-label',`Player position: ${Math.round(next.x)}, ${Math.round(next.z)}`);
+      if (mapCoords.current) mapCoords.current.textContent = `X: ${Math.round(next.x)}  Z: ${Math.round(next.z)}`;
     },
     onError: () => { setFailed(true); setPlaying(false); },
   };
 
   useEffect(() => {
+    if (navigator.userAgent === 'ReactSnap') return;
     let cancelled = false;
     import('./createVoxelWorld').then(async ({ default: createVoxelWorld }) => {
       await document.fonts?.load('16px Minecraft').catch(() => {});
@@ -70,7 +79,11 @@ export default function WorldPortfolio() {
   }, []);
 
   useEffect(() => {
+    engine.current?.setSuspended?.(Boolean(section));
     if (section) {
+      if (destinations.some(d => d.id === section)) {
+        setVisited(prev => prev.has(section) ? prev : new Set([...prev, section]));
+      }
       setChatOpen(false); resumeAfterChat.current = false;
       engine.current?.pause(); setPlaying(false); setHelp(false);
       if (!dialog.current.open) dialog.current.showModal();
@@ -159,6 +172,7 @@ export default function WorldPortfolio() {
     engine.current?.move(Math.max(-1,Math.min(1,x)),Math.max(-1,Math.min(1,z)));
   };
   const stopTouch = () => { joystick.current=null; engine.current?.move(0,0); };
+  const stopJump = () => engine.current?.holdJump(false);
   const panelTitle = destinations.find(item => item.id === section)?.name || ({ inventory: 'Inventory', guide: 'Portfolio', project: 'Project details', support: 'Support my work' }[section] || 'Page not found');
   const showWelcome = !playing && !section && !chatOpen;
 
@@ -179,28 +193,43 @@ export default function WorldPortfolio() {
     </section>}
 
     {playing && <>
-      <div className="world-explore-note"><div>{nearby ? nearby.name : 'WASD to move · E to open'}</div><button onClick={pause} aria-label="Pause">Ⅱ</button></div>
-      <div className="world-crosshair" aria-hidden="true">+</div>
-      {nearby && <button className="world-interact" onClick={() => engine.current?.interact()}><kbd>E</kbd><span><strong>{nearby.label}</strong></span><span aria-hidden="true">↗</span></button>}
-      <div className="world-touch-controls"><button className="world-joystick" aria-label="Movement pad: hold and drag to walk" onPointerDown={event => { joystick.current=event.pointerId; event.currentTarget.setPointerCapture(event.pointerId); moveTouch(event); }} onPointerMove={moveTouch} onPointerUp={stopTouch} onPointerCancel={stopTouch} onLostPointerCapture={stopTouch}><span aria-hidden="true">▲<br />◀ <i /> ▶<br />▼</span></button><span className="world-touch-look">Drag the world to look</span><button className="world-jump" onClick={() => engine.current?.jump()} aria-label="Jump">↑<small>JUMP</small></button></div>
+      <div className="world-explore-note"><div>{swimming ? 'Hold Space to swim up' : nearby ? nearby.name : 'WASD to move · E to open'}</div><button onClick={pause} aria-label="Pause">Ⅱ</button></div>
+      <div className="world-crosshair" aria-hidden="true" />
+      {nearby && <button className="world-interact" onClick={() => engine.current?.interact()}><kbd>E</kbd><span><small>INTERACT</small><strong>{nearby.label}</strong></span><span aria-hidden="true">↗</span></button>}
+      <div className="world-touch-controls"><button className="world-joystick" aria-label="Movement pad: hold and drag to walk" onPointerDown={event => { joystick.current=event.pointerId; event.currentTarget.setPointerCapture(event.pointerId); moveTouch(event); }} onPointerMove={moveTouch} onPointerUp={stopTouch} onPointerCancel={stopTouch} onLostPointerCapture={stopTouch}><span aria-hidden="true">▲<br />◀ <i /> ▶<br />▼</span></button><span className="world-touch-look">{swimming ? 'Hold Swim to rise' : 'Drag the world to look'}</span>
+        <button className="world-jump" aria-label={swimming ? 'Swim up' : 'Jump'} onPointerDown={event => {
+          if (event.button !== 0) return;
+          event.currentTarget.setPointerCapture(event.pointerId);
+          engine.current?.holdJump(true);
+        }} onPointerUp={stopJump} onPointerCancel={stopJump} onLostPointerCapture={stopJump} onClick={event => {
+          if (event.detail === 0) engine.current?.jump();
+        }}>↑<small>{swimming ? 'SWIM' : 'JUMP'}</small></button>
+      </div>
     </>}
 
-    {help && !section && <aside className="world-help" aria-label="Exploration controls"><div><h2>Controls</h2><button onClick={() => setHelp(false)} aria-label="Close controls">×</button></div><dl><dt>W A S D</dt><dd>Walk around</dd><dt>Mouse / drag</dt><dd>Look around</dd><dt>Hold Alt</dt><dd>Show cursor</dd><dt>Arrow keys</dt><dd>Walk forward/back, turn left/right</dd><dt>E / click</dt><dd>Open a nearby display</dd><dt>Space / Shift</dt><dd>Jump / walk faster</dd><dt>Esc / M</dt><dd>Pause / portfolio</dd><dt>I / T</dt><dd>Inventory / chat</dd><dt>Touch</dt><dd>Move with the pad. Drag the scene to look.</dd></dl><Link to="/#guide">Browse portfolio ↗</Link></aside>}
+    {help && !section && <aside className="world-help" aria-label="Exploration controls"><div><h2>Controls</h2><button onClick={() => setHelp(false)} aria-label="Close controls">×</button></div><dl><dt>W A S D</dt><dd>Walk around</dd><dt>Mouse / drag</dt><dd>Look around</dd><dt>Hold Alt</dt><dd>Show cursor</dd><dt>Arrow keys</dt><dd>Walk forward/back, turn left/right</dd><dt>E / click</dt><dd>Open a nearby display</dd><dt>Space / Shift</dt><dd>Jump (hold to swim up) / walk faster</dd><dt>Esc / M</dt><dd>Pause / portfolio</dd><dt>I / T</dt><dd>Inventory / chat</dd><dt>Touch</dt><dd>Move with the pad. Drag the scene to look.</dd></dl><Link to="/#guide">Browse portfolio ↗</Link></aside>}
 
     {!section && playing && <aside className="world-minimap" aria-label="Map">
+      <div className="world-map-title"><span>MAP</span><span ref={mapCoords}>X: {Math.round(position.current.x)}  Z: {Math.round(position.current.z)}</span></div>
       <svg ref={map} viewBox={`${-islandBounds.x-3} ${-islandBounds.z-3} ${islandBounds.x*2+6} ${islandBounds.z*2+6}`} role="img" aria-label={`Player position: ${Math.round(position.current.x)}, ${Math.round(position.current.z)}`}>
-        <path d={`M${islandBounds.z-islandBounds.diagonal} ${-islandBounds.z}H${islandBounds.diagonal-islandBounds.z}L${islandBounds.x} ${islandBounds.x-islandBounds.diagonal}V${islandBounds.diagonal-islandBounds.x}L${islandBounds.diagonal-islandBounds.z} ${islandBounds.z}H${islandBounds.z-islandBounds.diagonal}L${-islandBounds.x} ${islandBounds.diagonal-islandBounds.x}V${islandBounds.x-islandBounds.diagonal}Z`} fill="#85967a" stroke="#a4b989" strokeWidth=".4" />
-        {destinations.map(place => <path key={place.id} d={`M0 0L${place.x} ${place.z}`} stroke="#c4c1b4" strokeWidth="3.6" />)}
-        <path d="M0 0V29" stroke="#c4c1b4" strokeWidth="4" />
-        <circle r={courtyardRadius} fill="#c4c1b4" />
-        <path d="M-4 20H4" stroke="#a64c48" strokeWidth="1.2" />
-        <rect x="-2" y="-2" width="4" height="4" fill="#6ca5a0" stroke="#abb09a" strokeWidth=".6" />
-        {destinations.map(place => <rect key={place.id} x={place.x-2} y={place.z-1.5} width="4" height="3" fill={place.color} stroke="#374831" strokeWidth=".5" transform={`rotate(${-place.yaw*180/Math.PI} ${place.x} ${place.z})`} />)}
-        <path ref={mapPlayer} d="M0-1.8L1.3 1.4L0 .6L-1.3 1.4Z" fill="#fff8dc" stroke="#24382b" strokeWidth=".3" transform={mapTransform(position.current)} />
+        <path d={`M${islandBounds.z-islandBounds.diagonal} ${-islandBounds.z}H${islandBounds.diagonal-islandBounds.z}L${islandBounds.x} ${islandBounds.x-islandBounds.diagonal}V${islandBounds.diagonal-islandBounds.x}L${islandBounds.diagonal-islandBounds.z} ${islandBounds.z}H${islandBounds.z-islandBounds.diagonal}L${-islandBounds.x} ${islandBounds.diagonal-islandBounds.x}V${islandBounds.x-islandBounds.diagonal}Z`} fill="#7db856" stroke="#538637" strokeWidth=".8" />
+        {destinations.map(place => <path key={place.id} d={`M0 0L${place.x} ${place.z}`} stroke="#cfc3a3" strokeWidth="3.6" />)}
+        {[pondApproach, campApproach].map(route => <polyline key={route.length} points={route.map(point => point.join(',')).join(' ')} fill="none" stroke="#cfc3a3" strokeWidth="2.6" />)}
+        <path d="M0 0V29" stroke="#cfc3a3" strokeWidth="4" />
+        <circle r={courtyardRadius} fill="#cfc3a3" />
+        <ellipse cx="-27" cy="6" rx="3.4" ry="4.4" fill="#4692da" stroke="#858c8a" strokeWidth=".6" />
+        <path d="M-27 .5v11" stroke="#b6443d" strokeWidth="2" />
+        <path d="M-4 20H4" stroke="#b6443d" strokeWidth="1.4" />
+        <rect x="-2" y="-2" width="4" height="4" fill="#4692da" stroke="#9aa09c" strokeWidth=".6" />
+        {destinations.map(place => <rect key={place.id} x={place.x-2} y={place.z-1.5} width="4" height="3" fill={place.color} stroke="#2a241c" strokeWidth=".6" transform={`rotate(${-place.yaw*180/Math.PI} ${place.x} ${place.z})`} />)}
+        <path ref={mapPlayer} d="M0-2.2L1.6 1.6L0 .7L-1.6 1.6Z" fill="#ffffff" stroke="#1b1b1b" strokeWidth=".45" transform={mapTransform(position.current)} />
       </svg>
     </aside>}
 
-    {!section && <footer className="world-hud"><nav className="world-hotbar" aria-label="Quick access to portfolio sections">{destinations.map((place,i) => <Link key={place.id} to={destinationPath(place.id)} title={place.label} aria-label={place.label} className={nearby?.id === place.id ? 'is-nearby' : ''}><small>{i+1}</small><PixelIcon name={place.icon} /><span>{place.label.split(' &')[0]}</span></Link>)}</nav></footer>}
+    {!section && <footer className="world-hud">
+      {playing && <div className="world-xp-bar" aria-label={`Explored ${visited.size} of ${destinations.length} landmarks`} title={`Explored ${visited.size} of ${destinations.length} landmarks`}><div className="world-xp-track"><span style={{ width: `${(visited.size / destinations.length) * 100}%` }} /></div><output className="world-xp-level">{visited.size}</output></div>}
+      <nav className="world-hotbar" aria-label="Quick access to portfolio sections">{destinations.map((place,i) => <Link key={place.id} to={destinationPath(place.id)} title={place.label} aria-label={place.label} className={`${nearby?.id === place.id ? 'is-nearby' : ''} ${visited.has(place.id) ? 'is-visited' : ''}`}><small>{i+1}</small><span className="hotbar-icon" style={{ color: place.color }}><PixelIcon name={place.icon} /></span><span className="hotbar-tooltip">{place.label.split(' &')[0]}</span></Link>)}</nav>
+    </footer>}
 
     <dialog ref={dialog} className="world-dialog" aria-labelledby="world-panel-title" onCancel={event => { if(event.target === event.currentTarget) { event.preventDefault(); closePanel(); } }}>
       <div className="world-dialog-header"><Link to="/#guide" aria-label="Open portfolio"><PixelIcon name="book" /><span>PORTFOLIO</span></Link><h2 id="world-panel-title">{panelTitle}</h2><button onClick={closePanel} aria-label="Close portfolio and return to world">×</button></div>

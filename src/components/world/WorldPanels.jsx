@@ -79,7 +79,7 @@ export default function WorldPanels({ section, onTravel, lightingMode, onLightin
   if (section === 'inventory') return <div className="world-collection world-inventory">
     <h1>Inventory</h1>
     <div className="world-lighting-settings"><div><h2>Day & night</h2><p>Auto follows your local time.</p></div><div className="world-lighting-switch" role="group" aria-label="World lighting">{['auto','day','night'].map(mode=><button key={mode} onClick={()=>onLightingMode(mode)} aria-pressed={lightingMode===mode}><span aria-hidden="true">{mode==='auto'?'◷':mode==='day'?'☀':'☾'}</span>{mode[0].toUpperCase()+mode.slice(1)}</button>)}</div><p className="world-local-time">LOCAL TIME · {clock.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}</p></div>
-    <h2 className="world-subheading">Portfolio</h2><div className="world-inventory-slots">{destinations.map((place,index)=><Link key={place.id} to={destinationPath(place.id)}><small>{index+1}</small><PixelIcon name={place.icon} /><strong>{place.label}</strong></Link>)}</div>
+    <h2 className="world-subheading">Portfolio</h2><div className="world-inventory-slots">{destinations.map((place,index)=><Link key={place.id} to={destinationPath(place.id)}><small>{index+1}</small><span className="inventory-slot-icon" style={{ color: place.color }}><PixelIcon name={place.icon} /></span><strong>{place.label}</strong></Link>)}</div>
   </div>;
   if (section === 'guide') return <div className="world-collection">
     <h1>Get to know me.</h1>

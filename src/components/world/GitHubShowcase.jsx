@@ -5,7 +5,7 @@ export default function GitHubShowcase({ contributions, year, onYear }) {
   const { data, loading, error, availableYears } = contributions;
   const [selected, setSelected] = useState(null);
   const stats = contributionStats(data?.weeks);
-  const colors = ['#d6dfc5','#abc87e','#789e4e','#547736','#314f27'];
+  const colors = ['#d6d6d6','#8ee878','#52c445','#2f9e34','#1b6e24'];
   return <div className="world-collection contribution-showcase">
     <h1>My GitHub activity.</h1>
 

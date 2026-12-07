@@ -1,6 +1,9 @@
 export const islandBounds = { x: 35, z: 33, diagonal: 59 };
 export const courtyardRadius = 7;
 export const arrivalPosition = { x: 0, z: 25 };
+export const pondApproach = [[-5, 1], [-23, 1], [-27, 0.2]];
+export const campApproach = [[-5, 1], [-8.6, -1.6]];
+const sidePaths = [pondApproach, campApproach];
 
 export const destinations = [
   { id: 'about', name: 'About me', label: 'About me', icon: 'cabin', color: '#dbab76', x: 11, z: -8, description: 'My experience and education.' },
@@ -21,10 +24,18 @@ export function destinationPoint(station, x = 0, z = 8) {
 
 export function isWorldPath(x, z) {
   if (Math.hypot(x, z) < courtyardRadius || (Math.abs(x) < 2 && z >= 0 && z <= 29)) return true;
-  return destinations.some(station => {
-    const fraction = Math.max(0, Math.min(1, (x * station.x + z * station.z) / (station.x ** 2 + station.z ** 2)));
-    return Math.hypot(x - fraction * station.x, z - fraction * station.z) < 1.8;
-  });
+  const nearSegment = (startX, startZ, endX, endZ, radius) => {
+    const dx = endX - startX, dz = endZ - startZ;
+    const fraction = Math.max(0, Math.min(1, ((x - startX) * dx + (z - startZ) * dz) / (dx ** 2 + dz ** 2)));
+    return Math.hypot(x - startX - fraction * dx, z - startZ - fraction * dz) < radius;
+  };
+  for (const route of sidePaths) {
+    for (let i = 1; i < route.length; i++) {
+      const [startX, startZ] = route[i - 1], [endX, endZ] = route[i];
+      if (nearSegment(startX, startZ, endX, endZ, 1.3)) return true;
+    }
+  }
+  return destinations.some(station => nearSegment(0, 0, station.x, station.z, 1.8));
 }
 
 export const destinationPath = (id) => ['projects', 'contact', 'support'].includes(id) ? `/${id}` : `/#${id}`;
