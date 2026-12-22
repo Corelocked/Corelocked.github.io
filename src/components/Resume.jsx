@@ -228,6 +228,18 @@ const Resume = () => {
             </h2>
             <article className="resume-entry entry-card">
               <header className="entry-header">
+                <h3>Foxblossom</h3>
+                <span className="date">Present</span>
+              </header>
+              <p className="entry-subtitle">Web Developer</p>
+              <ul>
+                <li>Build and maintain responsive web experiences, UI refinements, and storefront workflows concurrently with Mega Cat Studios.</li>
+                <li>Collaborate across design and engineering to ship clean, reliable frontend and CMS updates.</li>
+              </ul>
+            </article>
+
+            <article className="resume-entry entry-card">
+              <header className="entry-header">
                 <h3>Mega Cat Studios</h3>
                 <span className="date">Apr 2026 - Present</span>
               </header>

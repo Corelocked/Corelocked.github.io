@@ -1,7 +1,8 @@
 const CAREER = {
-  summary: 'Cedric Joshua Palapuz is a Computer Science student and full-time Web Developer at Mega Cat Studios, as well as a Lead Developer focused on practical full-stack products.',
+  summary: 'Cedric Joshua Palapuz is a Computer Science student working concurrently as a Web Developer at Foxblossom and a full-time Web Developer at Mega Cat Studios, as well as a Lead Developer focused on practical full-stack products.',
   education: 'He is pursuing a BS in Computer Science at CIIT College of Arts and Technology, specializing in Web and Mobile Development, with graduation expected in October 2027.',
   experience: [
+    'Web Developer at Foxblossom (present), building and maintaining responsive web and storefront experiences concurrently with Mega Cat Studios',
     'Full-time Web Developer at Mega Cat Studios since September 21, 2026; started in April 2026, maintaining Shopify storefronts and improving technical SEO',
     'Lead Developer for Pitaka (March 2026-present), launching a Philippine-focused finance app on web and mobile',
     'Technical Lead for Lakbay, E-TALA, BlogShark, and the award-winning InnSight assistant',

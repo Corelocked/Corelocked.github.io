@@ -187,7 +187,7 @@ export default function WorldPortfolio() {
     </header>
 
     {showWelcome && <section className={`world-welcome ${entered ? 'world-paused' : ''}`}>
-      {entered ? <><h1>Let me show you <em>more.</em></h1><p className="world-welcome-copy">My work, what I’ve learned, and a little about me.</p></> : <><p className="world-kicker">Hi, I’m Cedric.</p><h1>I design the interface.<br /><em>I engineer what’s underneath.</em></h1><p className="world-welcome-copy">Full-time web developer at Mega Cat Studios.<br />Here’s a look at my work.</p></>}
+      {entered ? <><h1>Let me show you <em>more.</em></h1><p className="world-welcome-copy">My work, what I’ve learned, and a little about me.</p></> : <><p className="world-kicker">Hi, I’m Cedric.</p><h1>I design the interface.<br /><em>I engineer what’s underneath.</em></h1><p className="world-welcome-copy">Web developer at Foxblossom &amp; Mega Cat Studios.<br />Here’s a look at my work.</p></>}
       <div className="world-welcome-actions"><button ref={resumeButton} className="world-button world-button-primary" onClick={start} disabled={!ready && !failed}>{failed ? 'Browse portfolio' : !ready ? 'Loading…' : entered ? 'Continue' : 'Let me show you'}<span aria-hidden="true">→</span></button><Link className="world-browse-link" to="/#guide">Browse portfolio ↗</Link></div>
       {failed && <p className="world-compatibility" role="status">3D is unavailable. You can still browse my portfolio.</p>}
     </section>}

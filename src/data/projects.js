@@ -1,5 +1,27 @@
 export const projects = [
   {
+    id: 19,
+    title: 'Uni Launcher',
+    slug: 'uni-launcher',
+    year: '2026',
+    eyebrow: 'Windows Game Launcher',
+    tagline: 'One Windows library for finding and launching your PC games across stores.',
+    description: 'Uni Launcher automatically discovers installed games from Steam, Epic Games, Riot Games, Xbox, Minecraft, CurseForge, and Polyfrost OneClient. It brings game artwork, collections, playtime stats, and save backups into the same desktop app.',
+    impact: 'Built a native Windows app that groups copies of the same game across stores and keeps the library current as games are installed or removed.',
+    technologies: ['Rust', 'Tauri 2', 'SolidJS', 'TypeScript', 'SQLite'],
+    category: ['Desktop App'],
+    roles: ['Product Design', 'Desktop', 'Systems'],
+    githubLink: 'https://github.com/Corelocked/UNI-LAUNCHER',
+    image: require('../assets/images/uni-launcher.png'),
+    featured: true,
+    highlights: [
+      'Automatically discovers installed games and watches for library changes',
+      'Groups duplicate games and lets players choose which launcher to use',
+      'Tracks playtime and supports Discord Rich Presence',
+      'Backs up game saves and alerts players when games are free to keep'
+    ]
+  },
+  {
     id: 1,
     title: 'Lakbay',
     slug: 'lakbay',

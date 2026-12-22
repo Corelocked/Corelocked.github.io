@@ -13,6 +13,7 @@ import blogsharkFeaturedVideoWebm from '../assets/images/blogshark-featured.webm
 import innsightLogo from '../assets/images/innsight.png';
 import inabelAwardsPreview from '../assets/images/inabel-awards-2026-innsight.jpg';
 import megacatLogo from '../assets/images/megacat-logo.jpg';
+import foxblossomLogo from '../assets/images/foxblossom-logo.jpg';
 import pitakaLogo from '../assets/images/pitaka-logo.png';
 // Import Current Stack icons
 import { ReactComponent as JavascriptIcon } from '../assets/icons/javascript.svg';
@@ -24,6 +25,19 @@ import { ReactComponent as ElementorIcon } from '../assets/icons/elementor.svg';
 import { ReactComponent as LiquidIcon } from '../assets/icons/liquid.svg';
 
 export const WORK_ENTRIES = [
+  {
+    id: 'foxblossom',
+    badge: 'FB',
+    logo: foxblossomLogo,
+    org: 'Foxblossom',
+    role: 'Web Developer',
+    date: 'Present',
+    bullets: [
+      'Build and maintain responsive web experiences, UI improvements, and reliable storefront workflows alongside my role at Mega Cat Studios.',
+      'Collaborate across design and engineering to ship clean, maintainable frontend and CMS updates.'
+    ],
+    tags: ['Web Development', 'Frontend', 'E-Commerce']
+  },
   {
     id: 'megacat',
     badge: 'MCS',

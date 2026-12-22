@@ -10,33 +10,34 @@
   --body-font: var(--world-font);
   --mono-font: var(--world-font);
 
-  /* Minecraft UI palette */
-  --mc-ink: #18191b;
-  --mc-stone-dark: #313235;
-  --mc-stone: #48494d;
-  --mc-stone-hover: #585a5f;
-  --mc-stone-hi: #73757b;
-  --mc-stone-lo: #232427;
+  /* Refined Minecraft Ore-UI palette */
+  --mc-ink: #111317;
+  --mc-stone-dark: #1d2026;
+  --mc-stone: rgba(34, 38, 46, 0.88);
+  --mc-stone-solid: #2f343f;
+  --mc-stone-hover: rgba(48, 54, 66, 0.94);
+  --mc-stone-hi: rgba(255, 255, 255, 0.18);
+  --mc-stone-lo: rgba(0, 0, 0, 0.45);
 
-  --mc-gui-bg: #c6c6c6;
+  --mc-gui-bg: #d4d7dc;
   --mc-gui-hi: #ffffff;
-  --mc-gui-lo: #555555;
-  --mc-slot: #8b8b8b;
-  --mc-slot-hover: #9f9f9f;
-  --mc-slot-lo: #373737;
+  --mc-gui-lo: #6c727d;
+  --mc-slot: #878c94;
+  --mc-slot-hover: #9ca2ab;
+  --mc-slot-lo: #3a3e45;
 
   --mc-green: #3c8527;
-  --mc-green-hover: #4b9e33;
-  --mc-green-hi: #6cc349;
-  --mc-green-lo: #265919;
+  --mc-green-hover: #4ba133;
+  --mc-green-hi: #74cf51;
+  --mc-green-lo: #235417;
   --mc-xp: #80ff20;
 
-  --mc-paper: #f3eee1;
-  --mc-paper-alt: #e8e2d2;
-  --mc-paper-card: #faf7ee;
-  --mc-paper-ink: #272924;
-  --mc-paper-muted: #5a5d52;
-  --mc-paper-border: #8d8a7e;
+  --mc-paper: #f7f4ec;
+  --mc-paper-alt: #ede9dd;
+  --mc-paper-card: #ffffff;
+  --mc-paper-ink: #1e221d;
+  --mc-paper-muted: #52594e;
+  --mc-paper-border: #c5c0b0;
 
   --mc-gold: #ffdd55;
   --mc-aqua: #55ffff;
@@ -211,27 +212,30 @@
 .world-header-nav button,
 .world-music summary {
   background: var(--mc-stone);
+  backdrop-filter: blur(8px);
   border: 2px solid var(--mc-ink);
-  color: #ffffff;
+  color: #f6f8fa;
   min-height: 42px;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
   padding: 8px 14px;
-  font-size: 14px;
-  text-shadow: 2px 2px 0 rgba(0, 0, 0, 0.65);
+  font-size: 13px;
+  text-shadow: 2px 2px 0 rgba(0, 0, 0, 0.7);
   box-shadow:
     inset 2px 2px 0 var(--mc-stone-hi),
     inset -2px -3px 0 var(--mc-stone-lo),
-    0 3px 0 rgba(0, 0, 0, 0.45);
-  transition: background-color 0.12s ease, transform 0.1s ease;
+    0 4px 12px rgba(0, 0, 0, 0.28);
+  transition: background-color 0.14s ease, transform 0.1s ease, border-color 0.14s ease;
 }
 
 .world-header-nav a:hover,
 .world-header-nav button:hover,
 .world-music summary:hover {
   background: var(--mc-stone-hover);
+  border-color: rgba(255, 255, 255, 0.35);
+  transform: translateY(-1px);
 }
 
 .world-header-nav a:active,
@@ -372,15 +376,24 @@
 .world-kicker {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  font-size: 15px;
+  gap: 9px;
+  font-size: 14px;
   color: var(--mc-gold);
-  background: rgba(20, 21, 24, 0.72);
+  background: rgba(18, 21, 27, 0.78);
+  backdrop-filter: blur(8px);
   border: 2px solid var(--mc-ink);
-  box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.16), 3px 3px 0 rgba(0, 0, 0, 0.4);
-  padding: 6px 12px;
+  box-shadow: inset 2px 2px 0 rgba(255, 255, 255, 0.14), 0 4px 14px rgba(0, 0, 0, 0.32);
+  padding: 7px 14px;
   margin-bottom: 18px;
   text-shadow: 2px 2px 0 rgba(0, 0, 0, 0.75);
+}
+
+.world-kicker::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  background: var(--mc-xp);
+  box-shadow: 0 0 8px rgba(128, 255, 32, 0.75);
 }
 
 .world-welcome h1 {
@@ -481,15 +494,17 @@
   left: 50%;
   right: auto;
   transform: translate(-50%, -50%);
-  width: min(460px, calc(100% - 40px));
+  width: min(440px, calc(100% - 40px));
   text-align: center;
-  padding: 28px 28px 26px;
-  background: rgba(34, 35, 38, 0.92);
+  padding: 30px 28px 28px;
+  background: rgba(22, 25, 31, 0.92);
+  backdrop-filter: blur(12px);
   border: 2px solid var(--mc-ink);
+  border-top: 5px solid var(--mc-green-hi);
   box-shadow:
-    inset 2px 2px 0 #5b5d63,
-    inset -2px -2px 0 #1a1b1d,
-    0 8px 0 rgba(0, 0, 0, 0.45);
+    inset 2px 2px 0 rgba(255, 255, 255, 0.14),
+    inset -2px -2px 0 rgba(0, 0, 0, 0.45),
+    0 18px 42px rgba(0, 0, 0, 0.55);
 }
 
 .world-paused .world-welcome-copy {
@@ -741,28 +756,29 @@
 .world-hotbar {
   display: flex;
   flex-shrink: 0;
-  gap: 4px;
-  padding: 5px;
-  background: #4e4f52;
-  border: 2px solid #161618;
+  gap: 5px;
+  padding: 6px;
+  background: rgba(24, 27, 34, 0.88);
+  backdrop-filter: blur(10px);
+  border: 2px solid var(--mc-ink);
   box-shadow:
-    inset 2px 2px 0 #7b7d82,
-    inset -2px -2px 0 #2b2c2f,
-    0 4px 0 rgba(0, 0, 0, 0.55);
+    inset 2px 2px 0 rgba(255, 255, 255, 0.16),
+    inset -2px -2px 0 rgba(0, 0, 0, 0.5),
+    0 8px 24px rgba(0, 0, 0, 0.45);
 }
 
 .world-hotbar a {
   position: relative;
   display: grid;
   place-items: center;
-  width: 50px;
-  height: 50px;
-  background: #2c2d30;
-  border: 2px solid #1d1e20;
+  width: 52px;
+  height: 52px;
+  background: rgba(16, 18, 22, 0.72);
+  border: 2px solid #2b303a;
   box-shadow:
-    inset 2px 2px 0 #1a1b1d,
-    inset -2px -2px 0 #66686e;
-  transition: transform 0.1s ease, background-color 0.1s ease;
+    inset 2px 2px 0 rgba(0, 0, 0, 0.55),
+    inset -2px -2px 0 rgba(255, 255, 255, 0.14);
+  transition: transform 0.12s ease, background-color 0.12s ease, border-color 0.12s ease;
 }
 
 .world-hotbar a:hover,
@@ -1099,12 +1115,12 @@
   height: calc(100% - 64px);
   max-height: none;
   color: var(--mc-paper-ink);
-  background: var(--mc-gui-bg);
+  background: var(--mc-stone-dark);
   border: 3px solid var(--mc-ink);
   box-shadow:
-    inset 3px 3px 0 var(--mc-gui-hi),
-    inset -3px -3px 0 var(--mc-gui-lo),
-    10px 10px 0 rgba(0, 0, 0, 0.45);
+    inset 2px 2px 0 rgba(255, 255, 255, 0.16),
+    inset -2px -2px 0 rgba(0, 0, 0, 0.5),
+    0 24px 64px rgba(0, 0, 0, 0.6);
   padding: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -1113,8 +1129,8 @@
 }
 
 .world-dialog::backdrop {
-  background: rgba(10, 14, 22, 0.64);
-  backdrop-filter: blur(4px);
+  background: rgba(10, 14, 22, 0.7);
+  backdrop-filter: blur(6px);
 }
 
 .world-dialog-header {
@@ -1125,9 +1141,9 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  background: var(--mc-stone-dark);
+  background: #1a1d23;
   color: #ffffff;
-  padding: 12px 20px;
+  padding: 13px 22px;
   border-bottom: 4px solid var(--mc-green);
   box-shadow: inset 0 -2px 0 var(--mc-green-lo);
 }
@@ -1173,9 +1189,8 @@
 .world-panel-body {
   min-height: calc(100% - 148px);
   background: var(--mc-paper);
-  margin: 10px 10px 0;
-  border: 2px solid #6e6e6e;
-  box-shadow: inset 2px 2px 0 #ffffff, inset -2px -2px 0 #d6d0be;
+  margin: 0;
+  border: 0;
 }
 
 .world-panel-nav {
@@ -1183,25 +1198,27 @@
   justify-content: center;
   flex-wrap: wrap;
   gap: 8px 10px;
-  padding: 14px 16px 16px;
-  background: var(--mc-gui-bg);
+  padding: 16px 18px 18px;
+  background: #1a1d23;
+  border-top: 2px solid #2e333d;
 }
 
 .world-panel-nav a {
   font-size: 12px;
-  color: #202020;
+  color: #e6ebf2;
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  min-height: 34px;
-  padding: 5px 11px;
-  background: #b5b5b5;
-  border: 2px solid #3c3c3c;
-  box-shadow: inset 2px 2px 0 #e6e6e6, inset -2px -2px 0 #6b6b6b;
+  min-height: 36px;
+  padding: 6px 12px;
+  background: #2b303a;
+  border: 2px solid var(--mc-ink);
+  box-shadow: inset 2px 2px 0 rgba(255, 255, 255, 0.14), inset -2px -2px 0 rgba(0, 0, 0, 0.45);
+  text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.65);
 }
 
 .world-panel-nav a:hover {
-  background: #d2d2d2;
+  background: #3a404d;
 }
 
 .world-panel-nav a[aria-current='page'] {
@@ -1685,13 +1702,26 @@
   gap: 14px;
 }
 
-.world-career-heading img {
+.world-career-heading img,
+.world-career-badge {
   width: 42px;
   height: 42px;
   object-fit: contain;
   padding: 3px;
   border: 2px solid #8a8679;
   background: #ffffff;
+}
+
+.world-career-badge {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  background: var(--mc-green);
+  color: #ffffff;
+  border-color: var(--mc-ink);
+  font-size: 13px;
+  box-shadow: inset 2px 2px 0 var(--mc-green-hi), inset -2px -2px 0 var(--mc-green-lo);
+  text-shadow: 1px 1px 0 #1b4212;
 }
 
 .world-career-heading h3 {

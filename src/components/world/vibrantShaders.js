@@ -307,23 +307,24 @@ export function createVibrantWaterMaterial(THREE, shared) {
         vec2 pix = floor(vWorldPos.xz * 16.0) / 16.0;
         float t = uTime;
 
-        float w1 = sin(pix.x * 5.2 + pix.y * 4.4 + t * 2.2);
-        float w2 = cos(pix.x * 4.0 - pix.y * 6.1 + t * 1.7);
-        float ripple = (w1 + w2) * 0.5;
+        float w1 = sin(pix.x * 2.4 + pix.y * 1.2 + t * 1.6);
+        float w2 = sin(pix.x * 1.1 - pix.y * 2.8 + t * 1.25 + w1 * 0.65);
+        float w3 = sin((pix.x + pix.y) * 3.4 - t * 1.9) * 0.35;
+        float ripple = (w1 * 0.45 + w2 * 0.45 + w3);
+        float cellVar = (hash21(pix) - 0.5) * 0.14;
 
-        vec3 dayDeep = vec3(0.018, 0.150, 0.480);
-        vec3 dayShallow = vec3(0.055, 0.340, 0.720);
-        vec3 nightDeep = vec3(0.006, 0.025, 0.085);
-        vec3 nightShallow = vec3(0.018, 0.065, 0.170);
+        vec3 dayDeep = vec3(0.022, 0.175, 0.520);
+        vec3 dayShallow = vec3(0.065, 0.380, 0.780);
+        vec3 nightDeep = vec3(0.008, 0.036, 0.115);
+        vec3 nightShallow = vec3(0.024, 0.088, 0.220);
 
         vec3 baseDeep = mix(nightDeep, dayDeep, uDaylight);
         vec3 baseShallow = mix(nightShallow, dayShallow, uDaylight);
-        vec3 col = mix(baseDeep, baseShallow, smoothstep(-0.6, 0.7, ripple));
+        vec3 col = mix(baseDeep, baseShallow, smoothstep(-0.75, 0.75, ripple + cellVar));
 
-        // Pixel-stepped caustic crest lines
-        if (ripple > 0.58) {
-          col += mix(vec3(0.02, 0.05, 0.11), vec3(0.10, 0.20, 0.30), uDaylight);
-        }
+        // Subtle pixel-stepped water shimmer bands (no polka-dot blobs)
+        float crest = smoothstep(0.62, 0.88, ripple + cellVar * 0.5);
+        col += mix(vec3(0.02, 0.05, 0.12), vec3(0.09, 0.18, 0.28), uDaylight) * crest;
 
         // Fresnel sky reflection & Vibrant Visuals blocky sun/moon specular sparkle
         vec3 viewDir = normalize(cameraPosition - vWorldPos);

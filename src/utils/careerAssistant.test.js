@@ -22,6 +22,7 @@ test('a comparison naming only one project does not crash', () => {
 
 test('answers natural questions about current employment', () => {
   const answer=ask('Where does Cedric work?');
+  expect(answer.text).toContain('Foxblossom');
   expect(answer.text).toContain('full-time Web Developer at Mega Cat Studios');
   expect(answer.text).toContain('September 21, 2026');
 });
