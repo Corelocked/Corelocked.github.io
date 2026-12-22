@@ -1,11 +1,11 @@
 {
   "files": {
-    "main.css": "/static/css/main.c6856c76.css",
-    "main.js": "/static/js/main.5cd7adf1.js",
+    "main.css": "/static/css/main.3c48b270.css",
+    "main.js": "/static/js/main.b49c7c90.js",
     "static/js/850.ad571b5e.chunk.js": "/static/js/850.ad571b5e.chunk.js",
-    "static/js/555.979e0a86.chunk.js": "/static/js/555.979e0a86.chunk.js",
+    "static/js/555.de6a2245.chunk.js": "/static/js/555.de6a2245.chunk.js",
     "static/css/835.1d0103e9.chunk.css": "/static/css/835.1d0103e9.chunk.css",
-    "static/js/835.4c59dee4.chunk.js": "/static/js/835.4c59dee4.chunk.js",
+    "static/js/835.0186eafb.chunk.js": "/static/js/835.0186eafb.chunk.js",
     "static/css/689.4201fdaf.chunk.css": "/static/css/689.4201fdaf.chunk.css",
     "static/js/689.78f1bfae.chunk.js": "/static/js/689.78f1bfae.chunk.js",
     "static/css/222.9e93abed.chunk.css": "/static/css/222.9e93abed.chunk.css",
@@ -27,6 +27,7 @@
     "static/media/moody.png": "/static/media/moody.e94182da2101b7376f07.png",
     "static/media/Resume_DataEngineer.pdf": "/static/media/Resume_DataEngineer.23158ae740759639fb53.pdf",
     "static/media/maya-qr.jpg": "/static/media/maya-qr.5e366ecd54df159a2a02.jpg",
+    "static/media/foxblossom-logo.jpg": "/static/media/foxblossom-logo.a5332fda3ad2d8870a2f.jpg",
     "static/media/Resume_QA.pdf": "/static/media/Resume_QA.69bfcdcdc18e4ba86a71.pdf",
     "static/media/megacat-logo.jpg": "/static/media/megacat-logo.284aa825d127415a32ce.jpg",
     "static/media/Resume_WebDev.pdf": "/static/media/Resume_WebDev.197be7955bd415004ae4.pdf",
@@ -35,6 +36,7 @@
     "static/media/emotion-detector.jpg": "/static/media/emotion-detector.96b7bb203dbf73040f96.jpg",
     "static/media/ang_pagong_at_ang_kuneho.png": "/static/media/ang_pagong_at_ang_kuneho.ff3b66e2edc72b7b2125.png",
     "static/media/placeholder.png": "/static/media/placeholder.6ba783a6d3cba2fee64f.png",
+    "static/media/uni-launcher.png": "/static/media/uni-launcher.7925d5643e5637d84108.png",
     "static/media/nebuladm-logo.png": "/static/media/nebuladm-logo.012d6fb83a2af0ff825d.png",
     "static/media/pitaka-logo.png": "/static/media/pitaka-logo.95c59cce96b80c16e0b0.png",
     "index.html": "/index.html",
@@ -69,12 +71,12 @@
     "static/media/liquid.svg": "/static/media/liquid.d2704f4fe52b6bed253724a5d256bf30.svg",
     "static/media/pagefly.svg": "/static/media/pagefly.77c91fa5794f7aea487d3285c3fc3c0b.svg",
     "static/media/elementor.svg": "/static/media/elementor.a9a98d7e5e9725591346997c25d03b1b.svg",
-    "main.c6856c76.css.map": "/static/css/main.c6856c76.css.map",
-    "main.5cd7adf1.js.map": "/static/js/main.5cd7adf1.js.map",
+    "main.3c48b270.css.map": "/static/css/main.3c48b270.css.map",
+    "main.b49c7c90.js.map": "/static/js/main.b49c7c90.js.map",
     "850.ad571b5e.chunk.js.map": "/static/js/850.ad571b5e.chunk.js.map",
-    "555.979e0a86.chunk.js.map": "/static/js/555.979e0a86.chunk.js.map",
+    "555.de6a2245.chunk.js.map": "/static/js/555.de6a2245.chunk.js.map",
     "835.1d0103e9.chunk.css.map": "/static/css/835.1d0103e9.chunk.css.map",
-    "835.4c59dee4.chunk.js.map": "/static/js/835.4c59dee4.chunk.js.map",
+    "835.0186eafb.chunk.js.map": "/static/js/835.0186eafb.chunk.js.map",
     "689.4201fdaf.chunk.css.map": "/static/css/689.4201fdaf.chunk.css.map",
     "689.78f1bfae.chunk.js.map": "/static/js/689.78f1bfae.chunk.js.map",
     "222.9e93abed.chunk.css.map": "/static/css/222.9e93abed.chunk.css.map",
@@ -85,7 +87,7 @@
     "886.91e7d3ab.chunk.js.map": "/static/js/886.91e7d3ab.chunk.js.map"
   },
   "entrypoints": [
-    "static/css/main.c6856c76.css",
-    "static/js/main.5cd7adf1.js"
+    "static/css/main.3c48b270.css",
+    "static/js/main.b49c7c90.js"
   ]
 }

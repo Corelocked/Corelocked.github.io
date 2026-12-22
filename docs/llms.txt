@@ -4,6 +4,7 @@
 
 ## Profile
 
+- Current roles: Web Developer at Foxblossom and Mega Cat Studios (concurrently).
 - Primary focus: full-stack web development and mobile development.
 - Core technologies: React, Node.js, Laravel, JavaScript, Python, Kotlin, Firebase, Supabase, SQLite, and Shopify.
 - Work includes responsive interfaces, backend services, CMS storefronts, data workflows, mobile applications, and native desktop software.
@@ -21,6 +22,7 @@
 
 ## Selected projects
 
+- [Uni Launcher](https://corelocked.github.io/projects/uni-launcher/info): Unified Windows PC game library with automatic discovery, playtime tracking, and save backups. Built with Rust, Tauri 2, SolidJS, TypeScript, and SQLite.
 - [Lakbay](https://corelocked.github.io/projects/lakbay/info): Scenic travel mobile app using Kotlin, Python, and Firebase.
 - [BlogShark](https://corelocked.github.io/projects/blogshark/info): Full-stack blogging platform built with Laravel, SQLite, JavaScript, and CSS.
 - [Pitaka](https://corelocked.github.io/projects/pitaka/info): Personal finance web and mobile application built with React, Vite, and Firebase.
