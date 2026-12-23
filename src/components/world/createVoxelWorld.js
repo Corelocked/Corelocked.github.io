@@ -39,10 +39,7 @@ import dogSkin from '../../assets/skins/wolf-wolf_chestnut_tame.png';
 import spottedDogSkin from '../../assets/skins/wolf-wolf_spotted_tame.png';
 import catCollarSkin from '../../assets/skins/cat-cat_collar.png';
 import dogCollarSkin from '../../assets/skins/wolf-wolf_collar.png';
-import portrait from '../../assets/images/Hero-512.png';
-import award from '../../assets/images/inabel-awards-2026-innsight.jpg';
-import csharp from '../../assets/images/certificates/dometrain-csharp-certificate.jpg';
-import powerbi from '../../assets/images/certificates/simplilearn-powerbi-certificate.jpg';
+import { worldImage } from './worldImages';
 
 function createCrossFloraGeometry() {
   // Four single-sided quads (front + back for each diagonal) so normals always point upward without dark backface inversion.
@@ -714,7 +711,7 @@ export default function createVoxelWorld(host, callbacks, options = {}) {
     block(x, 1.24, -8.15, 0.65, 0.08, 0.35, dark);
     block(x, 1.51, -8.22, 0.13, 0.5, 0.12, dark);
     block(x, 1.94, -8.2, 1.67, 1.06, 0.18, dark);
-    framedImage(project.image, project.title, x, 1.94, -8.08, 1.5, 0.9);
+    framedImage(worldImage(project.image), project.title, x, 1.94, -8.08, 1.5, 0.9);
     block(x, 1.22, -7.62, 0.9, 0.07, 0.28, dark);
     for (let key = 0; key < 8; key++) block(x - 0.37 + key * 0.1, 1.27, -7.62, 0.055, 0.025, 0.17, cream);
     block(x + 0.62, 1.24, -7.6, 0.16, 0.09, 0.23, stoneLight);
@@ -725,7 +722,7 @@ export default function createVoxelWorld(host, callbacks, options = {}) {
   // Real Minecraft Bookshelf blocks + crafting bench + portrait & desk inside the player cottage
   block(13.2, 1.2, -9.9, 2.0, 2.0, 0.85, bookshelfBlock, true);
   block(8.4, 0.75, -9.9, 0.95, 0.95, 0.95, craftingBlock, true);
-  framedImage(portrait, 'Cedric Palapuz', 10.6, 2.1, -10.22, 1.35, 1.75);
+  framedImage(worldImage('portrait'), 'Cedric Palapuz', 10.6, 2.1, -10.22, 1.35, 1.75);
   desk(12.2, -6.9, 1.7);
   bonsai(12.6, 1.22, -7.0);
   book(11.7, 1.5, -6.9, purple, 0.55);
@@ -743,7 +740,7 @@ export default function createVoxelWorld(host, callbacks, options = {}) {
   minecraftPorchLantern(4.2, 4.15, -14.4);
   [-3, 0, 3].forEach((x, i) => {
     block(x, 2.35, -15.55, 2.45, 2.45, 0.32, timber);
-    framedImage([csharp, award, powerbi][i], ['C#', 'Inabel 2026', 'Power BI'][i], x, 2.35, -15.32, 2.15, 2.1);
+    framedImage(worldImage(['csharp', 'inabel', 'powerbi'][i]), ['C#', 'Inabel 2026', 'Power BI'][i], x, 2.35, -15.32, 2.15, 2.1);
   });
   sign('Achievements', 0, 4.25, -14.18, 4.8);
   const trophyX = 6.5;
