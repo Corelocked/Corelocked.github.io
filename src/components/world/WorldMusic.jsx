@@ -8,9 +8,12 @@ export default function WorldMusic({ playing, onOpen }) {
   const [audioPlaying, setAudioPlaying] = useState(false);
   const [muted, setMuted] = useState(false);
   const [error, setError] = useState(false);
+  // The SoundCloud widget is only loaded once the visitor starts exploring or opens the music controls.
+  const [armed, setArmed] = useState(playing);
+  if (playing && !armed) setArmed(true);
 
   useEffect(() => {
-    if (prerendering) return;
+    if (prerendering || !armed) return;
     let disposed = false;
     let player;
     let events;
@@ -40,7 +43,7 @@ export default function WorldMusic({ playing, onOpen }) {
       widget.current = null;
       script?.remove();
     };
-  }, [prerendering]);
+  }, [prerendering, armed]);
 
   useEffect(() => { if (ready) widget.current.setVolume(muted ? 0 : 35); }, [ready, muted]);
   useEffect(() => {
@@ -50,14 +53,14 @@ export default function WorldMusic({ playing, onOpen }) {
   }, [playing, ready]);
 
   return <details className="world-music" onToggle={event => {
-    if (event.currentTarget.open) onOpen();
+    if (event.currentTarget.open) { setArmed(true); onOpen(); }
   }} onKeyDown={event => {
     if (event.key === 'Escape') { event.stopPropagation(); event.currentTarget.open = false; event.currentTarget.querySelector('summary').focus(); }
   }}>
     <summary aria-label="Music controls" title="Music" className={audioPlaying && !muted ? 'music-active' : ''}>♪</summary>
     <div className="world-music-player">
       <div className="world-music-controls"><button disabled={!ready || error} onClick={() => audioPlaying ? widget.current.pause() : widget.current.play()}>{audioPlaying ? 'Pause music' : 'Play music'}</button><button aria-pressed={muted} onClick={() => setMuted(!muted)}>{muted ? 'Unmute' : 'Mute'}</button></div>
-      {!prerendering && <iframe ref={frame} title="C418 — Minecraft Volume Alpha music player" src="https://w.soundcloud.com/player/?url=https%3A%2F%2Fsoundcloud.com%2Fc418%2Fsets%2Fminecraft-volume-alpha-4&auto_play=false&color=%2396b76c&show_artwork=true&show_user=true&show_reposts=false&show_comments=false&visual=false" allow="autoplay" />}
+      {!prerendering && armed && <iframe ref={frame} title="C418 — Minecraft Volume Alpha music player" src="https://w.soundcloud.com/player/?url=https%3A%2F%2Fsoundcloud.com%2Fc418%2Fsets%2Fminecraft-volume-alpha-4&auto_play=false&color=%2396b76c&show_artwork=true&show_user=true&show_reposts=false&show_comments=false&visual=false" allow="autoplay" />}
       {error && <p role="status">Music is unavailable right now.</p>}
       <a href="https://soundcloud.com/c418/sets/minecraft-volume-alpha-4" target="_blank" rel="noreferrer">C418 · Minecraft Volume Alpha ↗</a>
     </div>

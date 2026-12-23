@@ -1,7 +1,6 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import WorldPanels, { PixelIcon } from './WorldPanels';
-import WorldChat from './WorldChat';
 import WorldMusic from './WorldMusic';
 import { useGitHubContributions } from '../../hooks/useGitHubContributions';
 import { daylightAt } from './worldState';
@@ -9,7 +8,10 @@ import { arrivalPosition, campApproach, courtyardRadius, destinations, destinati
 import './WorldPortfolio.css';
 import playerSkin from '../../assets/skins/player.png';
 
-const mapTransform = ({x,z,yaw}) => `translate(${x} ${z}) rotate(${-yaw*180/Math.PI})`;
+const loadWorldChat = () => import('./WorldChat');
+const WorldChat = lazy(loadWorldChat);
+const mapTransform = ({x,z,yaw}) => `translate(${x.toFixed(2)} ${z.toFixed(2)}) rotate(${(-yaw*180/Math.PI).toFixed(1)})`;
+const mapCoordsText = ({x,z}) => `X: ${Math.round(x)}  Z: ${Math.round(z)}`;
 
 export default function WorldPortfolio() {
   const location = useLocation();
@@ -27,13 +29,14 @@ export default function WorldPortfolio() {
   const [entered, setEntered] = useState(false);
   const [nearby, setNearby] = useState(null);
   const position = useRef({ ...arrivalPosition, yaw: 0 });
-  const map = useRef(null);
   const mapPlayer = useRef(null);
   const mapCoords = useRef(null);
+  const mapShown = useRef({ transform: '', coords: '' });
   const [visited, setVisited] = useState(() => new Set());
   const [help, setHelp] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
   const [chatOpen, setChatOpen] = useState(false);
+  const [chatMounted, setChatMounted] = useState(false);
   const resumeAfterChat = useRef(false);
   const [clock, setClock] = useState(() => new Date());
   const [lightingMode, setLightingMode] = useState(() => {
@@ -54,22 +57,34 @@ export default function WorldPortfolio() {
     },
     onPosition: next => {
       position.current=next;
-      mapPlayer.current?.setAttribute('transform',mapTransform(next));
-      map.current?.setAttribute('aria-label',`Player position: ${Math.round(next.x)}, ${Math.round(next.z)}`);
-      if (mapCoords.current) mapCoords.current.textContent = `X: ${Math.round(next.x)}  Z: ${Math.round(next.z)}`;
+      const shown = mapShown.current;
+      const transform = mapTransform(next);
+      if (transform !== shown.transform) { shown.transform = transform; mapPlayer.current?.setAttribute('transform',transform); }
+      const coords = mapCoordsText(next);
+      if (coords !== shown.coords) { shown.coords = coords; if (mapCoords.current) mapCoords.current.textContent = coords; }
     },
     onError: () => { setFailed(true); setPlaying(false); },
   };
 
+  // Read by the one-time engine setup below without re-running it.
+  const sectionRef = useRef(section); sectionRef.current = section;
+  const daylightRef = useRef(daylight); daylightRef.current = daylight;
   useEffect(() => {
     if (navigator.userAgent === 'ReactSnap') return;
     let cancelled = false;
-    import('./createVoxelWorld').then(async ({ default: createVoxelWorld }) => {
-      await document.fonts?.load('16px Minecraft').catch(() => {});
+    Promise.all([import('./createVoxelWorld'), document.fonts?.load('16px Minecraft').catch(() => {})]).then(async ([{ default: createVoxelWorld }]) => {
+      // Let the welcome card paint before the scene build starts.
+      await new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)));
       if (cancelled) return;
       try {
-        engine.current = createVoxelWorld(host.current, Object.fromEntries(Object.keys(callbacks.current).map(key => [key, (...args) => callbacks.current[key](...args)])));
-        setReady(true);
+        engine.current = createVoxelWorld(
+          host.current,
+          Object.fromEntries(Object.keys(callbacks.current).map(key => [key, (...args) => callbacks.current[key](...args)])),
+          { suspended: Boolean(sectionRef.current), daylight: daylightRef.current },
+        );
+        // Shaders compile in the background; the race keeps the button from waiting forever if compiling stalls.
+        await Promise.race([engine.current.ready ?? Promise.resolve(), new Promise(resolve => setTimeout(resolve, 10000))]);
+        if (!cancelled) setReady(true);
       } catch (error) {
         console.warn('The 3D world could not start. The portfolio is still available.', error);
         setFailed(true);
@@ -94,7 +109,7 @@ export default function WorldPortfolio() {
   }, [section, location.pathname]);
 
   useEffect(() => {
-    const update = () => setClock(new Date());
+    const update = () => { if (!document.hidden) setClock(new Date()); };
     const timer = setInterval(update, 60000);
     document.addEventListener('visibilitychange', update);
     return () => { clearInterval(timer); document.removeEventListener('visibilitychange', update); };
@@ -110,8 +125,17 @@ export default function WorldPortfolio() {
 
   const openChat = useCallback(() => {
     resumeAfterChat.current = playing;
-    engine.current?.pause(); setPlaying(false); setHelp(false); setChatOpen(true);
+    engine.current?.pause(); setPlaying(false); setHelp(false); setChatMounted(true); setChatOpen(true);
   }, [playing]);
+
+  useEffect(() => {
+    if (!ready) return undefined;
+    // Fetch the chat chunk in idle time so the first T press opens it without a network wait.
+    const prefetch = () => { loadWorldChat().catch(() => {}); };
+    if (window.requestIdleCallback) { const id = window.requestIdleCallback(prefetch, { timeout: 5000 }); return () => window.cancelIdleCallback(id); }
+    const id = setTimeout(prefetch, 2000);
+    return () => clearTimeout(id);
+  }, [ready]);
 
   useEffect(() => {
     const update = () => setFullscreen(Boolean(document.fullscreenElement));
@@ -210,8 +234,8 @@ export default function WorldPortfolio() {
     {help && !section && <aside className="world-help" aria-label="Exploration controls"><div><h2>Controls</h2><button onClick={() => setHelp(false)} aria-label="Close controls">×</button></div><dl><dt>W A S D</dt><dd>Walk around</dd><dt>Mouse / drag</dt><dd>Look around</dd><dt>Hold Alt</dt><dd>Show cursor</dd><dt>Arrow keys</dt><dd>Walk forward/back, turn left/right</dd><dt>E / click</dt><dd>Open a nearby display</dd><dt>Space / Shift</dt><dd>Jump (hold to swim up) / walk faster</dd><dt>Esc / M</dt><dd>Pause / portfolio</dd><dt>I / T</dt><dd>Inventory / chat</dd><dt>Touch</dt><dd>Move with the pad. Drag the scene to look.</dd></dl><Link to="/#guide">Browse portfolio ↗</Link></aside>}
 
     {!section && playing && <aside className="world-minimap" aria-label="Map">
-      <div className="world-map-title"><span>MAP</span><span ref={mapCoords}>X: {Math.round(position.current.x)}  Z: {Math.round(position.current.z)}</span></div>
-      <svg ref={map} viewBox={`${-islandBounds.x-3} ${-islandBounds.z-3} ${islandBounds.x*2+6} ${islandBounds.z*2+6}`} role="img" aria-label={`Player position: ${Math.round(position.current.x)}, ${Math.round(position.current.z)}`}>
+      <div className="world-map-title"><span>MAP</span><span ref={mapCoords}>{mapCoordsText(position.current)}</span></div>
+      <svg viewBox={`${-islandBounds.x-3} ${-islandBounds.z-3} ${islandBounds.x*2+6} ${islandBounds.z*2+6}`} role="img" aria-label="Island map">
         <path d={`M${islandBounds.z-islandBounds.diagonal} ${-islandBounds.z}H${islandBounds.diagonal-islandBounds.z}L${islandBounds.x} ${islandBounds.x-islandBounds.diagonal}V${islandBounds.diagonal-islandBounds.x}L${islandBounds.diagonal-islandBounds.z} ${islandBounds.z}H${islandBounds.z-islandBounds.diagonal}L${-islandBounds.x} ${islandBounds.diagonal-islandBounds.x}V${islandBounds.x-islandBounds.diagonal}Z`} fill="#7db856" stroke="#538637" strokeWidth=".8" />
         {destinations.map(place => <path key={place.id} d={`M0 0L${place.x} ${place.z}`} stroke="#cfc3a3" strokeWidth="3.6" />)}
         {[pondApproach, campApproach].map(route => <polyline key={route.length} points={route.map(point => point.join(',')).join(' ')} fill="none" stroke="#cfc3a3" strokeWidth="2.6" />)}
@@ -237,6 +261,6 @@ export default function WorldPortfolio() {
       <nav className="world-panel-nav" aria-label="Portfolio sections">{destinations.map(place => <Link key={place.id} to={destinationPath(place.id)} aria-current={section === place.id ? 'page' : undefined}><PixelIcon name={place.icon} />{place.label.split(' &')[0]}</Link>)}</nav>
     </dialog>
     {!section && !chatOpen && <button className="world-chat-launcher" onClick={openChat}><kbd>T</kbd> Chat</button>}
-    <WorldChat open={chatOpen && !section} onClose={closeChat} />
+    {chatMounted && <Suspense fallback={null}><WorldChat open={chatOpen && !section} onClose={closeChat} /></Suspense>}
   </main>;
 }

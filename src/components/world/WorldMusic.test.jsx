@@ -9,6 +9,10 @@ test('music follows world playback, preserves mute, and keeps the same player',(
   window.SC={Widget:Object.assign(jest.fn(()=>player),{Events:{READY:'ready',PLAY:'play',PAUSE:'pause',ERROR:'error'}})};
   const onOpen=jest.fn();
   const {rerender,unmount}=render(<WorldMusic playing={false} onOpen={onOpen} />);
+  expect(screen.queryByTitle(/music player/i)).not.toBeInTheDocument();
+  expect(window.SC.Widget).not.toHaveBeenCalled();
+  const details=screen.getByLabelText('Music controls').parentElement;
+  details.open=true;fireEvent(details,new Event('toggle'));
   const frame=screen.getByTitle(/music player/i);
   expect(frame).toHaveAttribute('src',expect.stringContaining('soundcloud.com'));
   act(()=>handlers.ready());
@@ -16,8 +20,6 @@ test('music follows world playback, preserves mute, and keeps the same player',(
   rerender(<WorldMusic playing onOpen={onOpen} />);
   expect(player.play).toHaveBeenCalledTimes(1);
   act(()=>handlers.play());
-  const details=screen.getByLabelText('Music controls').parentElement;
-  details.open=true;fireEvent(details,new Event('toggle'));
   expect(onOpen).toHaveBeenCalled();
   fireEvent.click(screen.getByRole('button',{name:'Mute'}));
   expect(player.setVolume).toHaveBeenLastCalledWith(0);

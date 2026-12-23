@@ -13,7 +13,7 @@
   /* Refined Minecraft Ore-UI palette */
   --mc-ink: #111317;
   --mc-stone-dark: #1d2026;
-  --mc-stone: rgba(34, 38, 46, 0.88);
+  --mc-stone: rgba(34, 38, 46, 0.92);
   --mc-stone-solid: #2f343f;
   --mc-stone-hover: rgba(48, 54, 66, 0.94);
   --mc-stone-hi: rgba(255, 255, 255, 0.18);
@@ -212,7 +212,6 @@
 .world-header-nav button,
 .world-music summary {
   background: var(--mc-stone);
-  backdrop-filter: blur(8px);
   border: 2px solid var(--mc-ink);
   color: #f6f8fa;
   min-height: 42px;
@@ -379,8 +378,7 @@
   gap: 9px;
   font-size: 14px;
   color: var(--mc-gold);
-  background: rgba(18, 21, 27, 0.78);
-  backdrop-filter: blur(8px);
+  background: rgba(18, 21, 27, 0.84);
   border: 2px solid var(--mc-ink);
   box-shadow: inset 2px 2px 0 rgba(255, 255, 255, 0.14), 0 4px 14px rgba(0, 0, 0, 0.32);
   padding: 7px 14px;
@@ -497,8 +495,7 @@
   width: min(440px, calc(100% - 40px));
   text-align: center;
   padding: 30px 28px 28px;
-  background: rgba(22, 25, 31, 0.92);
-  backdrop-filter: blur(12px);
+  background: rgba(22, 25, 31, 0.95);
   border: 2px solid var(--mc-ink);
   border-top: 5px solid var(--mc-green-hi);
   box-shadow:
@@ -758,8 +755,7 @@
   flex-shrink: 0;
   gap: 5px;
   padding: 6px;
-  background: rgba(24, 27, 34, 0.88);
-  backdrop-filter: blur(10px);
+  background: rgba(24, 27, 34, 0.92);
   border: 2px solid var(--mc-ink);
   box-shadow:
     inset 2px 2px 0 rgba(255, 255, 255, 0.16),
@@ -1131,6 +1127,12 @@
 .world-dialog::backdrop {
   background: rgba(10, 14, 22, 0.7);
   backdrop-filter: blur(6px);
+}
+
+/* Arcade games redraw every frame; a blurred backdrop would re-blur the whole viewport each time. */
+.world-dialog:has(.voxel-arcade)::backdrop {
+  backdrop-filter: none;
+  background: rgba(10, 14, 22, 0.82);
 }
 
 .world-dialog-header {
@@ -2900,9 +2902,12 @@
   padding: 0 32px;
 }
 
-.world-panel-body .scroll-reveal {
+/* High specificity: Animations.css loads later in lazy chunks and would otherwise win the cascade. */
+.voxel-portfolio .world-dialog .world-panel-body .scroll-reveal {
   opacity: 1;
   transform: none;
+  transition: none;
+  will-change: auto;
 }
 
 .world-panel-body .section-title,
@@ -2929,6 +2934,25 @@
   border-radius: 0;
   box-shadow: inset 2px 2px 0 #ffffff, 3px 3px 0 rgba(0, 0, 0, 0.12);
   backdrop-filter: none;
+}
+
+/* Legacy glass and 3D effects sit over opaque paper here; switch them off (lazy chunks load after main.css). */
+.voxel-portfolio .world-dialog .world-panel-body :is(.resume-content, .support-card, .support-icon, .contact-form, .contact-chip) {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.voxel-portfolio .world-dialog .world-panel-body .support-card {
+  transform-style: flat;
+}
+
+.voxel-portfolio .world-dialog .world-panel-body .support-card::before {
+  display: none;
+}
+
+/* Keep the Contact heading gradient static instead of animating it every frame. */
+.voxel-portfolio .world-dialog .world-panel-body .contact .gradient-text {
+  animation: none;
 }
 
 .world-panel-body .btn,

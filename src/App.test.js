@@ -55,7 +55,7 @@ test('inventory switches lighting and chat accepts portfolio questions', async (
   expect(localStorage.getItem('portfolio-world-lighting')).toBe('night');
   fireEvent.click(screen.getByRole('button',{name:/close portfolio/i}));
   fireEvent.keyDown(window,{code:'KeyT'});
-  const input=screen.getByRole('textbox',{name:/message the portfolio assistant/i});
+  const input=await screen.findByRole('textbox',{name:/message the portfolio assistant/i});
   fireEvent.change(input,{target:{value:'GitHub contributions'}});
   fireEvent.click(screen.getByRole('button',{name:/send/i}));
   expect(within(screen.getByRole('log')).getByRole('link',{name:/github activity/i})).toHaveAttribute('href','/#github');
@@ -68,7 +68,8 @@ test('introduces Cedric and keeps the pause screen minimal', async () => {
   render(<MemoryRouter initialEntries={['/']} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}><AppContent /></MemoryRouter>);
   await act(async () => {});
   expect(screen.getByRole('heading',{name:/I design the interface/i})).toBeInTheDocument();
-  fireEvent.click(screen.getByRole('button',{name:/let me show you/i}));
+  // The world becomes ready after the welcome card paints and shaders compile.
+  fireEvent.click(await screen.findByRole('button',{name:/let me show you/i}));
   fireEvent.click(screen.getByRole('button',{name:'Pause'}));
   expect(screen.getByRole('button',{name:'Continue'})).toBeInTheDocument();
   expect(screen.getByRole('heading',{name:/Let me show you more/i})).toBeInTheDocument();

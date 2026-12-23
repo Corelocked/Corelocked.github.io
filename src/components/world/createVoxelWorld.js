@@ -1,8 +1,9 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { arrivalPosition, canWalk, destinationPoint, destinations, islandBounds, isWorldPath } from './destinations';
+import { arrivalPosition, canWalk, collisionBox, destinationPoint, destinations, islandBounds, isWorldPath } from './destinations';
 import { pixelPaths } from './pixelIcons';
-import { buildBlockGrids, buildFloraGrids, gridToCanvasTexture, rgbaGridToCanvasTexture } from './blockTextures';
+import { buildBlockGrids, buildFloraGrids } from './blockTextures';
+import { gridToCanvasTexture, rgbaGridToCanvasTexture } from './canvasTextures';
 import {
   createVibrantUniforms,
   createVibrantSkyDome,
@@ -38,10 +39,7 @@ import dogSkin from '../../assets/skins/wolf-wolf_chestnut_tame.png';
 import spottedDogSkin from '../../assets/skins/wolf-wolf_spotted_tame.png';
 import catCollarSkin from '../../assets/skins/cat-cat_collar.png';
 import dogCollarSkin from '../../assets/skins/wolf-wolf_collar.png';
-import portrait from '../../assets/images/Hero-512.png';
-import award from '../../assets/images/inabel-awards-2026-innsight.jpg';
-import csharp from '../../assets/images/certificates/dometrain-csharp-certificate.jpg';
-import powerbi from '../../assets/images/certificates/simplilearn-powerbi-certificate.jpg';
+import { worldImage } from './worldImages';
 
 function createCrossFloraGeometry() {
   // Four single-sided quads (front + back for each diagonal) so normals always point upward without dark backface inversion.
@@ -57,7 +55,7 @@ function createCrossFloraGeometry() {
   return merged;
 }
 
-export default function createVoxelWorld(host, callbacks) {
+export default function createVoxelWorld(host, callbacks, options = {}) {
   const scene = new THREE.Scene();
   scene.fog = new THREE.FogExp2('#6daaf8', 0.0032);
 
@@ -74,10 +72,13 @@ export default function createVoxelWorld(host, callbacks) {
   const canvas = renderer.domElement;
   canvas.setAttribute('aria-label', 'Walkable voxel portfolio. Use WASD to walk, drag to look, and E to interact.');
   canvas.tabIndex = -1;
+  // Hidden until shaders are compiled and the first frame is drawn, so the sky-colored backdrop shows instead of black.
+  canvas.style.opacity = '0';
+  canvas.style.transition = 'opacity 300ms ease';
   host.appendChild(canvas);
 
-  const vibrant = createVibrantUniforms(THREE);
-  const skyDome = createVibrantSkyDome(THREE, vibrant);
+  const vibrant = createVibrantUniforms();
+  const skyDome = createVibrantSkyDome(vibrant);
   scene.add(skyDome.mesh);
 
   const camera = new THREE.PerspectiveCamera(49, 1, 0.1, 240);
@@ -107,6 +108,8 @@ export default function createVoxelWorld(host, callbacks) {
   const materials = new Set([skyDome.material]);
   const textures = new Set();
   const pendingImages = new Set();
+  const imageRequests = new Set(); // in-flight picture fetches, aborted on dispose
+  const deferredImageLoads = []; // started once the first frame is drawn
 
   const charGeoSet = createCharacterGeometrySet(3);
   const armGeometry = skinGeometry(true, 4);
@@ -133,7 +136,7 @@ export default function createVoxelWorld(host, callbacks) {
     key,
     { anchorTop = false, transparent = false, opacity = 1, basic = false, tiled = true, sheen = 0.1, foliageSway = 0, subsurface = 0 } = {}
   ) {
-    const map = gridToCanvasTexture(THREE, blockGrids[key], textures);
+    const map = gridToCanvasTexture(blockGrids[key], textures);
     const mat = basic
       ? new THREE.MeshBasicMaterial({ map, transparent, opacity })
       : new THREE.MeshLambertMaterial({ color: '#ffffff', map, transparent, opacity });
@@ -145,7 +148,7 @@ export default function createVoxelWorld(host, callbacks) {
   }
 
   function floraMaterial(key, { sway = 0.085, basic = false, doubleSide = false } = {}) {
-    const map = rgbaGridToCanvasTexture(THREE, floraGrids[key], textures);
+    const map = rgbaGridToCanvasTexture(floraGrids[key], textures);
     const side = doubleSide ? THREE.DoubleSide : THREE.FrontSide;
     const mat = basic
       ? new THREE.MeshBasicMaterial({ map, alphaTest: 0.5, side })
@@ -167,8 +170,9 @@ export default function createVoxelWorld(host, callbacks) {
   const grassLight = texturedMaterial('grassLightTop', { sheen: 0.05 });
   const grassSide = texturedMaterial('grassSide', { anchorTop: true, sheen: 0.04 });
   const dirt = texturedMaterial('dirt', { sheen: 0.02 });
-  const grassBlock = [grassSide, grassSide, grass, dirt, grassSide, grassSide];
-  const grassLightBlock = [grassSide, grassSide, grassLight, dirt, grassSide, grassSide];
+  // Multi-material blocks list [sides, top, bottom] (or [sides, caps]); see capsGeometry below.
+  const grassBlock = [grassSide, grass, dirt];
+  const grassLightBlock = [grassSide, grassLight, dirt];
   const stone = texturedMaterial('stone', { sheen: 0.2 });
   const mossyStone = texturedMaterial('mossyStone', { sheen: 0.16 });
   const cobblestone = texturedMaterial('cobblestone', { sheen: 0.18 });
@@ -178,20 +182,20 @@ export default function createVoxelWorld(host, callbacks) {
   const wood = texturedMaterial('wood', { sheen: 0.08 });
   const timber = texturedMaterial('timber', { sheen: 0.06 });
   const logTop = texturedMaterial('logTop', { sheen: 0.05 });
-  const logBlock = [timber, timber, logTop, logTop, timber, timber];
+  const logBlock = [timber, logTop];
   const planks = texturedMaterial('planks', { sheen: 0.1 });
   const sprucePlanks = texturedMaterial('sprucePlanks', { sheen: 0.1 });
   const bookshelfSide = texturedMaterial('bookshelf', { sheen: 0.08 });
-  const bookshelfBlock = [bookshelfSide, bookshelfSide, planks, planks, bookshelfSide, bookshelfSide];
+  const bookshelfBlock = [bookshelfSide, planks];
   const craftingSide = texturedMaterial('craftingSide', { sheen: 0.08 });
   const craftingTop = texturedMaterial('craftingTop', { sheen: 0.08 });
-  const craftingBlock = [craftingSide, craftingSide, craftingTop, planks, craftingSide, craftingSide];
+  const craftingBlock = [craftingSide, craftingTop, planks];
   const cream = texturedMaterial('cream', { sheen: 0.08 });
   const roof = texturedMaterial('roof', { sheen: 0.28 });
   const roofTile = texturedMaterial('roofTile', { sheen: 0.3 });
   const vermilion = texturedMaterial('vermilion', { sheen: 0.16 });
-  const glassTex = rgbaGridToCanvasTexture(THREE, floraGrids.glass, textures);
-  const glassMat = new THREE.MeshLambertMaterial({ map: glassTex, transparent: true, opacity: 0.9, alphaTest: 0.05, side: THREE.DoubleSide });
+  const glassTex = rgbaGridToCanvasTexture(floraGrids.glass, textures);
+  const glassMat = new THREE.MeshLambertMaterial({ map: glassTex, transparent: true, opacity: 0.9, alphaTest: 0.05, side: THREE.DoubleSide, forceSinglePass: true });
   applyVibrantBlockShader(glassMat, vibrant, { sheen: 0.5 });
   materials.add(glassMat);
 
@@ -210,9 +214,9 @@ export default function createVoxelWorld(host, callbacks) {
   const purple = texturedMaterial('purple', { sheen: 0.05 });
   const red = texturedMaterial('red', { sheen: 0.05 });
   const white = texturedMaterial('white', { sheen: 0.05 });
-  const water = createVibrantWaterMaterial(THREE, vibrant);
+  const water = createVibrantWaterMaterial(vibrant);
   materials.add(water);
-  const waterfall = createWaterfallMaterial(THREE, vibrant);
+  const waterfall = createWaterfallMaterial(vibrant);
   materials.add(waterfall);
   const glow = texturedMaterial('glow', { basic: true, tiled: false });
   const sunMaterial = flatMaterial('#fff7c2', { basic: true, fog: false });
@@ -230,8 +234,9 @@ export default function createVoxelWorld(host, callbacks) {
   const lilyPadMat = floraMaterial('lilyPad', { sway: 0 });
   const campfireFlameMat = floraMaterial('campfireFlame', { basic: true, sway: 0 });
 
-  const glowHaloTexture = createGlowHaloTexture(THREE, textures);
-  const glowHaloMaterial = new THREE.SpriteMaterial({
+  const glowHaloTexture = createGlowHaloTexture(textures);
+  // All halos are drawn as one instanced mesh whose quads always face the camera, like sprites.
+  const glowHaloMaterial = new THREE.MeshBasicMaterial({
     map: glowHaloTexture,
     color: '#ffc978',
     transparent: true,
@@ -239,14 +244,17 @@ export default function createVoxelWorld(host, callbacks) {
     blending: THREE.AdditiveBlending,
     depthWrite: false,
   });
+  glowHaloMaterial.onBeforeCompile = shader => {
+    shader.vertexShader = shader.vertexShader.replace('#include <project_vertex>', `
+      vec4 mvPosition = modelViewMatrix * vec4( instanceMatrix[ 3 ].xyz, 1.0 );
+      mvPosition.xy += transformed.xy * vec2( length( instanceMatrix[ 0 ].xyz ), length( instanceMatrix[ 1 ].xyz ) );
+      gl_Position = projectionMatrix * mvPosition;`);
+  };
+  glowHaloMaterial.customProgramCacheKey = () => 'glow-halo-billboard';
   materials.add(glowHaloMaterial);
 
   function addGlowHalo(x, y, z, scale = 2.2) {
-    const sprite = new THREE.Sprite(glowHaloMaterial);
-    sprite.position.set(x, y, z);
-    sprite.scale.set(scale, scale, 1);
-    scene.add(sprite);
-    glowHalos.push({ sprite, baseScale: scale });
+    glowHalos.push([x, y, z, scale]);
   }
 
   let station = null;
@@ -255,7 +263,7 @@ export default function createVoxelWorld(host, callbacks) {
     if (station && yawOverride === null) ({ x, z } = destinationPoint(station, x - station.modelX, z - station.modelZ));
     if (!batches.has(mat)) batches.set(mat, []);
     batches.get(mat).push([x, y, z, w, h, d, yaw]);
-    if (solid) obstacles.push({ x, z, w, d, yaw });
+    if (solid) obstacles.push(collisionBox(x, z, w, d, yaw));
   }
 
   function addFlora(mat, x, y, z, scale = 0.85, yaw = 0) {
@@ -358,20 +366,37 @@ export default function createVoxelWorld(host, callbacks) {
     ctx.fillStyle = '#3b2d22'; ctx.textAlign = 'center'; ctx.font = '32px Minecraft, monospace';
     ctx.fillText(title, 384, h - 42, 670);
     const texture = canvasPanel(tile, x, y, z, width, height);
-    const picture = new Image(); pendingImages.add(picture);
-    picture.onload = () => {
-      pendingImages.delete(picture);
-      if (disposed) return;
-      const scale = Math.min(672 / picture.naturalWidth, (h - 126) / picture.naturalHeight);
-      const w = picture.naturalWidth * scale, imageHeight = picture.naturalHeight * scale;
+    // Pictures load after the first frame and decode off the main thread.
+    deferredImageLoads.push(() => decodePicture(src).then(picture => {
+      if (disposed) { picture.close?.(); return; }
+      const pw = picture.naturalWidth || picture.width, ph = picture.naturalHeight || picture.height;
+      const scale = Math.min(672 / pw, (h - 126) / ph);
+      const w = pw * scale, imageHeight = ph * scale;
       ctx.drawImage(picture, (768 - w) / 2, 38 + (h - 126 - imageHeight) / 2, w, imageHeight);
-      texture.needsUpdate = true; render();
-    };
-    picture.onerror = () => pendingImages.delete(picture);
-    picture.src = src;
+      picture.close?.();
+      texture.needsUpdate = true; requestRender();
+    }).catch(() => { /* The empty frame and its title stay visible. */ }));
   }
 
-  function skinMaterial(src, color = '#ffffff') {
+  /** Fetches and decodes an image without blocking the main thread (falls back to <img> where unsupported). */
+  function decodePicture(src) {
+    if (typeof createImageBitmap !== 'function' || typeof fetch !== 'function' || typeof AbortController !== 'function') {
+      return new Promise((resolve, reject) => {
+        const picture = new Image(); pendingImages.add(picture);
+        picture.decoding = 'async';
+        picture.onload = () => { pendingImages.delete(picture); resolve(picture); };
+        picture.onerror = () => { pendingImages.delete(picture); reject(new Error(`Could not load ${src}`)); };
+        picture.src = src;
+      });
+    }
+    const controller = new AbortController(); imageRequests.add(controller);
+    return fetch(src, { signal: controller.signal })
+      .then(response => { if (!response.ok) throw new Error(`Could not load ${src}`); return response.blob(); })
+      .then(blob => createImageBitmap(blob))
+      .finally(() => imageRequests.delete(controller));
+  }
+
+  function skinMaterial(src, color = '#ffffff', { castsShadow = false } = {}) {
     const texture = new THREE.Texture();
     texture.magFilter = texture.minFilter = THREE.NearestFilter;
     texture.colorSpace = THREE.SRGBColorSpace;
@@ -384,7 +409,8 @@ export default function createVoxelWorld(host, callbacks) {
       pendingImages.delete(picture);
       if (disposed) return;
       texture.image = picture; texture.needsUpdate = true;
-      renderer.shadowMap.needsUpdate = true; render();
+      if (castsShadow) shadowDirty = true;
+      requestRender();
     };
     picture.onerror = () => pendingImages.delete(picture);
     picture.src = src;
@@ -685,7 +711,7 @@ export default function createVoxelWorld(host, callbacks) {
     block(x, 1.24, -8.15, 0.65, 0.08, 0.35, dark);
     block(x, 1.51, -8.22, 0.13, 0.5, 0.12, dark);
     block(x, 1.94, -8.2, 1.67, 1.06, 0.18, dark);
-    framedImage(project.image, project.title, x, 1.94, -8.08, 1.5, 0.9);
+    framedImage(worldImage(project.image), project.title, x, 1.94, -8.08, 1.5, 0.9);
     block(x, 1.22, -7.62, 0.9, 0.07, 0.28, dark);
     for (let key = 0; key < 8; key++) block(x - 0.37 + key * 0.1, 1.27, -7.62, 0.055, 0.025, 0.17, cream);
     block(x + 0.62, 1.24, -7.6, 0.16, 0.09, 0.23, stoneLight);
@@ -696,7 +722,7 @@ export default function createVoxelWorld(host, callbacks) {
   // Real Minecraft Bookshelf blocks + crafting bench + portrait & desk inside the player cottage
   block(13.2, 1.2, -9.9, 2.0, 2.0, 0.85, bookshelfBlock, true);
   block(8.4, 0.75, -9.9, 0.95, 0.95, 0.95, craftingBlock, true);
-  framedImage(portrait, 'Cedric Palapuz', 10.6, 2.1, -10.22, 1.35, 1.75);
+  framedImage(worldImage('portrait'), 'Cedric Palapuz', 10.6, 2.1, -10.22, 1.35, 1.75);
   desk(12.2, -6.9, 1.7);
   bonsai(12.6, 1.22, -7.0);
   book(11.7, 1.5, -6.9, purple, 0.55);
@@ -714,7 +740,7 @@ export default function createVoxelWorld(host, callbacks) {
   minecraftPorchLantern(4.2, 4.15, -14.4);
   [-3, 0, 3].forEach((x, i) => {
     block(x, 2.35, -15.55, 2.45, 2.45, 0.32, timber);
-    framedImage([csharp, award, powerbi][i], ['C#', 'Inabel 2026', 'Power BI'][i], x, 2.35, -15.32, 2.15, 2.1);
+    framedImage(worldImage(['csharp', 'inabel', 'powerbi'][i]), ['C#', 'Inabel 2026', 'Power BI'][i], x, 2.35, -15.32, 2.15, 2.1);
   });
   sign('Achievements', 0, 4.25, -14.18, 4.8);
   const trophyX = 6.5;
@@ -954,9 +980,21 @@ export default function createVoxelWorld(host, callbacks) {
     block(x * 1.5 + 3, y + 0.8, z * 1.5 + 1, 6, 1.1, 3.5, cloudMaterial);
   });
 
+  // BoxGeometry draws each face as its own group. Reorder the faces as [+x, -x, +z, -z, +y, -y] so the four
+  // sides are one group: a multi-material block then costs 2-3 draw calls instead of 6.
+  const faceOrder = [0, 1, 4, 5, 2, 3];
+  const sideFirstIndex = faceOrder.flatMap(face => Array.from(geometry.index.array.slice(face * 6, face * 6 + 6)));
+  const capsGeometry = geometry.clone(); // groups: sides, top, bottom
+  capsGeometry.setIndex(sideFirstIndex); capsGeometry.clearGroups();
+  capsGeometry.addGroup(0, 24, 0); capsGeometry.addGroup(24, 6, 1); capsGeometry.addGroup(30, 6, 2);
+  const sidesAndCapsGeometry = geometry.clone(); // groups: sides, top + bottom
+  sidesAndCapsGeometry.setIndex(sideFirstIndex); sidesAndCapsGeometry.clearGroups();
+  sidesAndCapsGeometry.addGroup(0, 24, 0); sidesAndCapsGeometry.addGroup(24, 12, 1);
+  const blockGeometryFor = mat => !Array.isArray(mat) ? geometry : mat.length === 2 ? sidesAndCapsGeometry : capsGeometry;
+
   const dummy = new THREE.Object3D();
   batches.forEach((blocks, mat) => {
-    const mesh = new THREE.InstancedMesh(geometry, mat, blocks.length);
+    const mesh = new THREE.InstancedMesh(blockGeometryFor(mat), mat, blocks.length);
     blocks.forEach(([x, y, z, w, h, d, yaw], i) => {
       dummy.position.set(x, y, z); dummy.scale.set(w, h, d); dummy.rotation.set(0, yaw, 0); dummy.updateMatrix();
       mesh.setMatrixAt(i, dummy.matrix);
@@ -1035,6 +1073,14 @@ export default function createVoxelWorld(host, callbacks) {
   sunDisc.scale.set(9.5, 9.5, 0.8);
   scene.add(sunDisc);
 
+  const haloMesh = new THREE.InstancedMesh(panelGeometry, glowHaloMaterial, glowHalos.length);
+  glowHalos.forEach(([x, y, z, scale], i) => {
+    dummy.position.set(x, y, z); dummy.rotation.set(0, 0, 0); dummy.scale.set(scale, scale, 1); dummy.updateMatrix();
+    haloMesh.setMatrixAt(i, dummy.matrix);
+  });
+  haloMesh.computeBoundingSphere();
+  scene.add(haloMesh);
+
   // Freeze static architecture matrices before adding live animated entities!
   scene.traverse(object => {
     if ((object.isMesh || object.isPoints) && object !== skyDome.mesh && object !== playerArm) {
@@ -1049,6 +1095,9 @@ export default function createVoxelWorld(host, callbacks) {
   // =========================================================================
   const dynamicGroup = new THREE.Group();
   scene.add(dynamicGroup);
+  // With the roots frozen, only objects that move (matrixAutoUpdate or an explicit updateMatrix) recompute matrices.
+  scene.matrixAutoUpdate = false; scene.updateMatrix();
+  dynamicGroup.matrixAutoUpdate = false; dynamicGroup.updateMatrix();
 
   const campfireFlameMesh = new THREE.Mesh(crossGeometry, campfireFlameMat);
   campfireFlameMesh.position.set(campX, 0.24, campZ);
@@ -1060,22 +1109,26 @@ export default function createVoxelWorld(host, callbacks) {
   dynamicGroup.add(campfireLight);
 
   const smokeMaterial = flatMaterial('#dcd8d0', { basic: true, transparent: true, opacity: 0.34 });
+  smokeMaterial.depthWrite = false; // puffs share one draw call, so they must not depth-reject each other
   const smokePuffs = [
     ...Array.from({ length: 6 }, (_, i) => ({ x: campX, y: 0.78, z: campZ, phase: i / 6, height: 2.8 })),
     ...chimneySmokes.flatMap(ch => Array.from({ length: 4 }, (_, i) => ({ x: ch.x, y: ch.y, z: ch.z, phase: i / 4, height: 2.6 }))),
-  ].map(cfg => {
-    const puff = new THREE.Mesh(geometry, smokeMaterial);
-    puff.userData = cfg;
-    dynamicGroup.add(puff);
-    return puff;
-  });
+  ];
+  const smokeMesh = new THREE.InstancedMesh(geometry, smokeMaterial, smokePuffs.length);
+  smokeMesh.frustumCulled = false;
+  dynamicGroup.add(smokeMesh);
+  // Reused every frame by the instanced smoke and bees.
+  const tmpMatrix = new THREE.Matrix4(), tmpPosition = new THREE.Vector3(), tmpScale = new THREE.Vector3();
+  const identityQuaternion = new THREE.Quaternion(), yAxis = new THREE.Vector3(0, 1, 0);
 
   // Corelocked & kmbap seated together side-by-side on the campfire log bench!
-  const corelockedRig = createCharacterRig(charGeoSet, skinMaterial(corelockedSkin));
+  const corelockedRig = createCharacterRig(charGeoSet, skinMaterial(corelockedSkin, '#ffffff', { castsShadow: true }));
   const corelockedTag = makeNameTagSprite('Corelocked', 1.25);
   corelockedTag.position.set(0, 2.28, 0);
   corelockedRig.root.add(corelockedTag);
-  const heldPoppy = new THREE.Mesh(crossGeometry, poppyMat);
+  const heldPoppy = new THREE.InstancedMesh(crossGeometry, poppyMat, 1);
+  heldPoppy.setMatrixAt(0, new THREE.Matrix4());
+  heldPoppy.computeBoundingSphere();
   heldPoppy.scale.setScalar(0.36);
   heldPoppy.position.set(0, -0.62, 0.14);
   heldPoppy.rotation.x = 0.65;
@@ -1084,7 +1137,7 @@ export default function createVoxelWorld(host, callbacks) {
   corelockedRig.root.rotation.y = Math.PI / 2 - 0.14;
   dynamicGroup.add(corelockedRig.root);
 
-  const kmbapRig = createCharacterRig(charGeoSet, skinMaterial(kmbapSkin));
+  const kmbapRig = createCharacterRig(charGeoSet, skinMaterial(kmbapSkin, '#ffffff', { castsShadow: true }));
   const kmbapTag = makeNameTagSprite('kmbap', 1.12);
   kmbapTag.position.set(0, 2.28, 0);
   kmbapRig.root.add(kmbapTag);
@@ -1151,29 +1204,23 @@ export default function createVoxelWorld(host, callbacks) {
   const beeBodyMat = flatMaterial('#f3c42e');
   const beeStripeMat = flatMaterial('#362516');
   const beeWingMat = flatMaterial('#eef7ff', { basic: true, transparent: true, opacity: 0.72 });
+  beeWingMat.depthWrite = false; // wings share one draw call
   const beeMeadowAnchors = [[-4.8, 13.5], [4.9, 13.2], [-13.2, -1.5], [11.2, -1.2], [-20.5, 8.5]];
-  const bees = beeMeadowAnchors.map(([bx, bz], idx) => {
-    const group = new THREE.Group();
-    const body = new THREE.Mesh(geometry, beeBodyMat);
-    body.scale.set(0.28, 0.24, 0.38);
-    group.add(body);
-    [-0.06, 0.08].forEach(sz => {
-      const stripe = new THREE.Mesh(geometry, beeStripeMat);
-      stripe.position.set(0, 0.002, sz);
-      stripe.scale.set(0.29, 0.25, 0.065);
-      group.add(stripe);
-    });
-    const leftWing = new THREE.Mesh(geometry, beeWingMat);
-    leftWing.position.set(-0.14, 0.14, -0.02);
-    leftWing.scale.set(0.18, 0.02, 0.14);
-    const rightWing = new THREE.Mesh(geometry, beeWingMat);
-    rightWing.position.set(0.14, 0.14, -0.02);
-    rightWing.scale.set(0.18, 0.02, 0.14);
-    group.add(leftWing, rightWing);
-    group.position.set(bx, 1.05, bz);
-    dynamicGroup.add(group);
-    return { group, leftWing, rightWing, cx: bx, cz: bz, phase: idx * 1.7 + random() * 2, radius: 1.4 + random() * 1.3 };
-  });
+  const bees = beeMeadowAnchors.map(([bx, bz], idx) => ({
+    position: new THREE.Vector3(bx, 1.05, bz), yaw: 0, cx: bx, cz: bz, phase: idx * 1.7 + random() * 2, radius: 1.4 + random() * 1.3,
+  }));
+  // Every bee part is an instance; part matrices are relative to the bee.
+  const beePart = (x, y, z, sx, sy, sz) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion(), new THREE.Vector3(sx, sy, sz));
+  const beeBodyLocal = beePart(0, 0, 0, 0.28, 0.24, 0.38);
+  const beeStripeLocals = [-0.06, 0.08].map(sz => beePart(0, 0.002, sz, 0.29, 0.25, 0.065));
+  const beeWingOffsets = [new THREE.Vector3(-0.14, 0.14, -0.02), new THREE.Vector3(0.14, 0.14, -0.02)];
+  const beeWingScale = new THREE.Vector3(0.18, 0.02, 0.14), zAxis = new THREE.Vector3(0, 0, 1);
+  const beeBodies = new THREE.InstancedMesh(geometry, beeBodyMat, bees.length);
+  const beeStripes = new THREE.InstancedMesh(geometry, beeStripeMat, bees.length * 2);
+  const beeWings = new THREE.InstancedMesh(geometry, beeWingMat, bees.length * 2);
+  const beeMeshes = [beeBodies, beeStripes, beeWings];
+  beeMeshes.forEach(mesh => { mesh.frustumCulled = false; dynamicGroup.add(mesh); });
+  const beeWorld = new THREE.Matrix4(), beeQuaternion = new THREE.Quaternion(), wingQuaternion = new THREE.Quaternion(), wingLocal = new THREE.Matrix4();
 
   // Drifting Cherry Blossom Petals & Cozy Night Fireflies
   const petalCount = 55;
@@ -1218,7 +1265,12 @@ export default function createVoxelWorld(host, callbacks) {
   materials.add(fireflyMaterial);
   dynamicGroup.add(new THREE.Points(fireflyGeometry, fireflyMaterial));
 
-  let running = false, disposed = false, suspended = false, frame = 0, last = performance.now(), lastReport = 0;
+  let running = false, disposed = false, suspended = Boolean(options.suspended), frame = 0, last = performance.now(), lastReport = 0;
+  // Startup: nothing renders until every shader program is compiled (see `ready` below).
+  let compiled = false, renderQueued = 0, shadowDirty = false;
+  // Behind the welcome card the world is ambient scenery, so 30 fps looks the same and frees most of the main thread.
+  const IDLE_FRAME_MS = 1000 / 30;
+  let lastRenderAt = 0;
   let elapsed = 0;
   let currentDaylight = 1;
   const lastLanternSortPos = new THREE.Vector3(999, 999, 999);
@@ -1232,7 +1284,12 @@ export default function createVoxelWorld(host, callbacks) {
   const keys = new Set();
   const touch = { x: 0, z: 0 };
   const position = { ...arrivalPosition };
-  const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  // matchMedia is too slow to call every frame; cache it and follow changes.
+  const motionQuery = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+  let motionReduced = Boolean(motionQuery?.matches);
+  const onMotionChange = event => { motionReduced = event.matches; if (!motionReduced) scheduleLoop(); };
+  if (motionQuery?.addEventListener) motionQuery.addEventListener('change', onMotionChange); else motionQuery?.addListener?.(onMotionChange);
+  const reducedMotion = () => motionReduced;
 
   function updateCampfireDate(t) {
     // Seated Minecraft pose + cozy couple animations: warming hands, gazing at each other, floating pixel hearts!
@@ -1275,17 +1332,17 @@ export default function createVoxelWorld(host, callbacks) {
     const flicker = 0.88 + Math.sin(elapsed * 11.3) * 0.08 + Math.cos(elapsed * 17.7) * 0.06;
     campfireFlameMesh.scale.set(0.84 * flicker, 0.92 + Math.sin(elapsed * 13.0) * 0.1, 0.84 * flicker);
     campfireLight.intensity = (2.6 + (1 - currentDaylight) * 4.8) * flicker;
-    smokePuffs.forEach(puff => {
-      const cfg = puff.userData;
+    smokePuffs.forEach((cfg, i) => {
       const p = (cfg.phase + elapsed * 0.22) % 1;
-      puff.position.set(
+      tmpPosition.set(
         cfg.x + Math.sin(elapsed * 1.2 + p * 5.0) * 0.22 * p,
         cfg.y + p * cfg.height,
         cfg.z + Math.cos(elapsed * 1.0 + p * 4.5) * 0.18 * p
       );
       const s = 0.18 + p * 0.34;
-      puff.scale.set(s, s * 0.85, s);
+      smokeMesh.setMatrixAt(i, tmpMatrix.compose(tmpPosition, identityQuaternion, tmpScale.set(s, s * 0.85, s)));
     });
+    smokeMesh.instanceMatrix.needsUpdate = true;
 
     updateCampfireDate(elapsed);
 
@@ -1300,20 +1357,27 @@ export default function createVoxelWorld(host, callbacks) {
     });
 
     const beeVisible = currentDaylight > 0.25;
-    bees.forEach(bee => {
-      bee.group.visible = beeVisible;
-      if (!beeVisible) return;
-      const t = elapsed * 0.85 + bee.phase;
-      const nx = bee.cx + Math.cos(t) * bee.radius;
-      const nz = bee.cz + Math.sin(t * 1.3) * bee.radius;
-      const dx = nx - bee.group.position.x;
-      const dz = nz - bee.group.position.z;
-      bee.group.position.set(nx, 0.95 + Math.sin(elapsed * 3.4 + bee.phase) * 0.18, nz);
-      if (Math.abs(dx) + Math.abs(dz) > 0.0001) bee.group.rotation.y = Math.atan2(dx, dz);
-      const flap = Math.sin(elapsed * 28 + bee.phase) * 0.45;
-      bee.leftWing.rotation.z = flap;
-      bee.rightWing.rotation.z = -flap;
-    });
+    beeMeshes.forEach(mesh => { mesh.visible = beeVisible; });
+    if (beeVisible) {
+      bees.forEach((bee, i) => {
+        const t = elapsed * 0.85 + bee.phase;
+        const nx = bee.cx + Math.cos(t) * bee.radius;
+        const nz = bee.cz + Math.sin(t * 1.3) * bee.radius;
+        const dx = nx - bee.position.x;
+        const dz = nz - bee.position.z;
+        bee.position.set(nx, 0.95 + Math.sin(elapsed * 3.4 + bee.phase) * 0.18, nz);
+        if (Math.abs(dx) + Math.abs(dz) > 0.0001) bee.yaw = Math.atan2(dx, dz);
+        beeWorld.compose(bee.position, beeQuaternion.setFromAxisAngle(yAxis, bee.yaw), tmpScale.set(1, 1, 1));
+        beeBodies.setMatrixAt(i, tmpMatrix.multiplyMatrices(beeWorld, beeBodyLocal));
+        beeStripeLocals.forEach((local, k) => beeStripes.setMatrixAt(i * 2 + k, tmpMatrix.multiplyMatrices(beeWorld, local)));
+        const flap = Math.sin(elapsed * 28 + bee.phase) * 0.45;
+        beeWingOffsets.forEach((offset, k) => {
+          wingLocal.compose(offset, wingQuaternion.setFromAxisAngle(zAxis, k === 0 ? flap : -flap), beeWingScale);
+          beeWings.setMatrixAt(i * 2 + k, tmpMatrix.multiplyMatrices(beeWorld, wingLocal));
+        });
+      });
+      beeMeshes.forEach(mesh => { mesh.instanceMatrix.needsUpdate = true; });
+    }
 
     const pArr = petalGeometry.attributes.position.array;
     for (let i = 0; i < petalCount; i++) {
@@ -1339,23 +1403,39 @@ export default function createVoxelWorld(host, callbacks) {
   }
 
   function render() {
-    if (disposed || document.hidden) return;
+    if (disposed || document.hidden || !compiled) return;
     skyDome.mesh.position.copy(camera.position);
     if (currentDaylight <= 0.85 && lastLanternSortPos.distanceToSquared(camera.position) > 2.25) {
       lastLanternSortPos.copy(camera.position);
-      const nearestLanterns = [...lanterns].sort((a, b) => a.distanceToSquared(camera.position) - b.distanceToSquared(camera.position));
-      lanternLights.forEach((light, i) => { if (nearestLanterns[i]) light.position.copy(nearestLanterns[i]); });
+      // The two lantern lights follow the two lanterns nearest the camera (single pass, no allocation).
+      let first = null, second = null, firstD = Infinity, secondD = Infinity;
+      for (const lantern of lanterns) {
+        const d = lantern.distanceToSquared(camera.position);
+        if (d < firstD) { second = first; secondD = firstD; first = lantern; firstD = d; }
+        else if (d < secondD) { second = lantern; secondD = d; }
+      }
+      if (first) lanternLights[0].position.copy(first);
+      if (second && lanternLights[1]) lanternLights[1].position.copy(second);
     }
+    if (shadowDirty) { renderer.shadowMap.needsUpdate = true; shadowDirty = false; }
     renderer.render(scene, camera);
   }
 
+  /** Coalesces off-loop redraws (image loads, lighting, contributions) into at most one per frame. */
+  function requestRender() {
+    if (disposed || !compiled || frame || renderQueued) return; // a running loop draws on its next tick anyway
+    renderQueued = requestAnimationFrame(() => { renderQueued = 0; render(); });
+  }
+
   function scheduleLoop() {
-    if (!frame && !disposed && !suspended && !document.hidden && (running || !reducedMotion())) {
+    if (compiled && !frame && !disposed && !suspended && !document.hidden && (running || !reducedMotion())) {
       last = performance.now();
+      lastRenderAt = 0;
       frame = requestAnimationFrame(tick);
     }
   }
 
+  const canvasSize = new THREE.Vector2();
   function resize() {
     const { width, height } = host.getBoundingClientRect();
     if (!width || !height) return;
@@ -1363,8 +1443,14 @@ export default function createVoxelWorld(host, callbacks) {
     armBaseX = camera.aspect * 0.36;
     playerArm.position.set(armBaseX, -0.68, -0.95); playerArm.updateMatrix();
     const maxDpr = width * height > 1280 * 720 ? 1.0 : 1.25;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxDpr));
-    renderer.setSize(width, height); render();
+    const dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
+    const dprChanged = renderer.getPixelRatio() !== dpr;
+    if (dprChanged) renderer.setPixelRatio(dpr);
+    renderer.getSize(canvasSize);
+    const sizeChanged = canvasSize.x !== Math.floor(width) || canvasSize.y !== Math.floor(height);
+    if (sizeChanged) renderer.setSize(width, height);
+    // Synchronous on purpose: ResizeObserver fires after rAF, and a resized but undrawn canvas would flash.
+    if (dprChanged || sizeChanged) render();
   }
   const observer = new ResizeObserver(resize);
   observer.observe(host);
@@ -1381,7 +1467,7 @@ export default function createVoxelWorld(host, callbacks) {
     restoreLock = false;
     altUnlockPending = false;
     unlock();
-    render();
+    requestRender();
     scheduleLoop();
   }
   function pause() { stop(); callbacks.onPause(); }
@@ -1468,12 +1554,26 @@ export default function createVoxelWorld(host, callbacks) {
   canvas.addEventListener('pointerup', pointerup); canvas.addEventListener('pointercancel', pointercancel);
   canvas.addEventListener('click', click); canvas.addEventListener('webglcontextlost', contextLost);
 
+  // Static per-world data used by the player each frame, computed once.
+  const destinationEntrances = destinations.map(station => ({ station, entrance: destinationPoint(station, 0, 3.8) }));
+  function canStepPlayer(nx, nz) {
+    if (!canWalk(nx, nz, obstacles)) return false;
+    for (const { actor } of roamers) {
+      const rx = actor.x - nx, rz = actor.z - nz;
+      if (rx * rx + rz * rz < 0.36) return false; // keep 0.6 away from pets
+    }
+    return true;
+  }
+
   function tick(now) {
     frame = 0;
     if (disposed || suspended || document.hidden) return;
     if (running || !reducedMotion()) {
       frame = requestAnimationFrame(tick);
     }
+    // Idle cap: skip vsyncs until ~33 ms passed; `last` is untouched so dt covers the skipped time.
+    if (!running && now - lastRenderAt < IDLE_FRAME_MS - 4) return;
+    lastRenderAt = now;
     const dt = Math.min((now - last) / 1000, 0.045);
     last = now;
 
@@ -1492,8 +1592,6 @@ export default function createVoxelWorld(host, callbacks) {
       const dx = (-Math.sin(yaw) * forward + Math.cos(yaw) * side) * speed;
       const dz = (-Math.cos(yaw) * forward - Math.sin(yaw) * side) * speed;
       const prevX = position.x, prevZ = position.z;
-      const canStepPlayer = (nx, nz) =>
-        canWalk(nx, nz, obstacles) && !roamers.some(r => Math.hypot(r.actor.x - nx, r.actor.z - nz) < 0.6);
       if (dx && canStepPlayer(position.x + dx, position.z)) position.x += dx;
       if (dz && canStepPlayer(position.x, position.z + dz)) position.z += dz;
       const moved = Math.hypot(position.x - prevX, position.z - prevZ);
@@ -1536,12 +1634,11 @@ export default function createVoxelWorld(host, callbacks) {
 
       camera.position.set(position.x, 1.85 + vPhys.cameraOffsetY, position.z);
       camera.rotation.set(pitch, yaw, 0, 'YXZ');
-      const target = destinations.find(s => {
-        const entrance = destinationPoint(s, 0, 3.8);
+      const target = destinationEntrances.find(({ entrance }) => {
         const edx = entrance.x - position.x, edz = entrance.z - position.z;
         const distance = Math.hypot(edx, edz);
         return distance < 4.7 && (distance < 1.6 || (-Math.sin(yaw) * edx - Math.cos(yaw) * edz) / distance > -0.15);
-      }) || null;
+      })?.station || null;
       if (target?.id !== nearest?.id) { nearest = target; callbacks.onNearby(target); }
       if (now - lastReport > 120) { lastReport = now; callbacks.onPosition({ ...position, yaw }); }
     }
@@ -1549,10 +1646,59 @@ export default function createVoxelWorld(host, callbacks) {
     render();
   }
 
-  updateCampfireDate(0);
-  scheduleLoop();
+  const contributionShades = ['#3b4248', '#8ee878', '#52c445', '#2f9e34', '#1b6e24'].map(hex => new THREE.Color(hex));
+  function applyLighting(daylight) {
+    currentDaylight = daylight;
+    vibrant.uDaylight.value = daylight;
+    scene.fog.color.set('#0e1936').lerp(new THREE.Color('#6daaf8'), daylight);
+    scene.fog.density = 0.0044 - daylight * 0.0014;
+    ambient.color.set('#809cd8').lerp(new THREE.Color('#ebf5ff'), daylight);
+    ambient.groundColor.set('#3b4c6e').lerp(new THREE.Color('#7ca664'), daylight);
+    ambient.intensity = 1.25 + daylight * 1.35;
+    sun.color.set('#a8c4ff').lerp(new THREE.Color('#fff1d6'), daylight);
+    sun.intensity = 0.65 + daylight * 2.55;
+    cloudMaterial.color.set('#2c3856').lerp(new THREE.Color('#ffffff'), daylight);
+    starMaterial.opacity = Math.pow(1 - daylight, 1.2);
+    starMaterial.visible = starMaterial.opacity > 0.01;
+    moon.visible = daylight < 0.4;
+    sunDisc.visible = daylight > 0.3;
+    petalMaterial.opacity = 0.25 + daylight * 0.65;
+    fireflyMaterial.opacity = Math.max(0, (0.72 - daylight) * 1.25);
+    fireflyMaterial.visible = fireflyMaterial.opacity > 0.01;
+    glowHaloMaterial.opacity = 0.24 + (1 - daylight) * 0.56;
+    const lanternPower = daylight > 0.85 ? 0 : (1 - daylight) * 14.0;
+    lanternLights.forEach(light => { light.intensity = lanternPower; });
+    lastLanternSortPos.set(999, 999, 999);
+    // No shadow pass needed: the sun and shadow camera never move, and depth does not depend on color.
+  }
+
+  applyLighting(options.daylight ?? 1);
+  updateWorldSimulation(0); // place instanced smoke and bees (also the final pose when motion is reduced)
+  const yieldTask = () => new Promise(resolve => setTimeout(resolve, 0));
+  // Compiling ~20 shader programs synchronously froze the page for seconds. Compile them in parallel
+  // (KHR_parallel_shader_compile), upload textures in short slices, and only then draw the first frame.
+  const ready = (async () => {
+    await yieldTask(); // end the scene-build task so the page can paint and respond
+    if (disposed) return;
+    try { await renderer.compileAsync(scene, camera); } catch { /* falls back to compiling on first render */ }
+    const queue = [...textures].filter(texture => texture.version > 0); // skins that have not loaded yet upload later
+    while (queue.length) {
+      if (disposed) return;
+      const sliceStart = performance.now();
+      while (queue.length && performance.now() - sliceStart < 8) renderer.initTexture(queue.shift());
+      await yieldTask();
+    }
+    if (disposed) return;
+    compiled = true;
+    render(); // also compiles the few shadow-depth programs and draws the shadow map once
+    canvas.style.opacity = '';
+    deferredImageLoads.splice(0).forEach(load => load());
+    await yieldTask();
+    scheduleLoop(); // no-op while a portfolio panel is open
+  })();
 
   return {
+    ready,
     setSuspended(nextSuspended) {
       suspended = Boolean(nextSuspended);
       if (suspended && frame) {
@@ -1564,37 +1710,17 @@ export default function createVoxelWorld(host, callbacks) {
       }
     },
     setLighting(daylight) {
-      currentDaylight = daylight;
-      vibrant.uDaylight.value = daylight;
-      scene.fog.color.set('#0e1936').lerp(new THREE.Color('#6daaf8'), daylight);
-      scene.fog.density = 0.0044 - daylight * 0.0014;
-      ambient.color.set('#809cd8').lerp(new THREE.Color('#ebf5ff'), daylight);
-      ambient.groundColor.set('#3b4c6e').lerp(new THREE.Color('#7ca664'), daylight);
-      ambient.intensity = 1.25 + daylight * 1.35;
-      sun.color.set('#a8c4ff').lerp(new THREE.Color('#fff1d6'), daylight);
-      sun.intensity = 0.65 + daylight * 2.55;
-      cloudMaterial.color.set('#2c3856').lerp(new THREE.Color('#ffffff'), daylight);
-      starMaterial.opacity = Math.pow(1 - daylight, 1.2);
-      moon.visible = daylight < 0.4;
-      sunDisc.visible = daylight > 0.3;
-      petalMaterial.opacity = 0.25 + daylight * 0.65;
-      fireflyMaterial.opacity = Math.max(0, (0.72 - daylight) * 1.25);
-      glowHaloMaterial.opacity = 0.24 + (1 - daylight) * 0.56;
-      const lanternPower = daylight > 0.85 ? 0 : (1 - daylight) * 14.0;
-      lanternLights.forEach(light => { light.intensity = lanternPower; });
-      lastLanternSortPos.set(999, 999, 999);
-      renderer.shadowMap.needsUpdate = true;
-      render();
+      applyLighting(daylight);
+      requestRender();
     },
     setContributions(weeks = []) {
-      const shades = ['#3b4248', '#8ee878', '#52c445', '#2f9e34', '#1b6e24'];
-      for (let i = 0; i < 53 * 7; i++) garden.setColorAt(i, new THREE.Color(shades[0]));
+      for (let i = 0; i < 53 * 7; i++) garden.setColorAt(i, contributionShades[0]);
       weeks.slice(0, 53).forEach((week, index) => week.contributionDays.forEach(day => {
         if (day.weekday < 0 || day.weekday > 6) return;
         const n = day.contributionCount, level = n <= 0 ? 0 : n <= 2 ? 1 : n <= 5 ? 2 : n <= 9 ? 3 : 4;
-        garden.setColorAt(index * 7 + day.weekday, new THREE.Color(shades[level]));
+        garden.setColorAt(index * 7 + day.weekday, contributionShades[level]);
       }));
-      garden.instanceColor.needsUpdate = true; render();
+      garden.instanceColor.needsUpdate = true; requestRender();
     },
     start() {
       camera.fov = 68; camera.updateProjectionMatrix();
@@ -1612,10 +1738,11 @@ export default function createVoxelWorld(host, callbacks) {
       if (!targetStation) return;
       Object.assign(position, destinationPoint(targetStation)); yaw = targetStation.yaw; pitch = 0;
       waterState.y = 0; waterState.vy = 0; waterState.inWater = false; waterState.onGround = true;
-      camera.position.set(position.x, 1.85, position.z); camera.rotation.set(0, yaw, 0); render();
+      camera.position.set(position.x, 1.85, position.z); camera.rotation.set(0, yaw, 0); requestRender();
     },
     dispose() {
-      disposed = true; running = false; unlock(); cancelAnimationFrame(frame); observer.disconnect();
+      disposed = true; running = false; unlock(); cancelAnimationFrame(frame); cancelAnimationFrame(renderQueued); observer.disconnect();
+      if (motionQuery?.removeEventListener) motionQuery.removeEventListener('change', onMotionChange); else motionQuery?.removeListener?.(onMotionChange);
       window.removeEventListener('keydown', keydown); window.removeEventListener('keyup', keyup); window.removeEventListener('blur', blur);
       document.removeEventListener('pointerlockchange', lockchange); document.removeEventListener('visibilitychange', visibility);
       canvas.removeEventListener('pointerdown', pointerdown); canvas.removeEventListener('pointermove', pointermove);
@@ -1623,7 +1750,8 @@ export default function createVoxelWorld(host, callbacks) {
       canvas.removeEventListener('click', click); canvas.removeEventListener('webglcontextlost', contextLost);
       scene.traverse(object => { if (object.isInstancedMesh) object.dispose(); });
       pendingImages.forEach(picture => { picture.onload = null; picture.onerror = null; picture.src = ''; }); pendingImages.clear();
-      geometry.dispose(); panelGeometry.dispose(); groundGeometry.dispose(); crossGeometry.dispose(); flatOverlayGeometry.dispose();
+      imageRequests.forEach(controller => controller.abort()); imageRequests.clear(); deferredImageLoads.length = 0;
+      geometry.dispose(); capsGeometry.dispose(); sidesAndCapsGeometry.dispose(); panelGeometry.dispose(); groundGeometry.dispose(); crossGeometry.dispose(); flatOverlayGeometry.dispose();
       blobShadowGeo.dispose(); skyDome.geometry.dispose(); starGeometry.dispose(); petalGeometry.dispose(); fireflyGeometry.dispose();
       charGeoSet.dispose(); armGeometry.dispose(); catGeoSet.dispose(); dogGeoSet.dispose();
       materials.forEach(mat => mat.dispose()); textures.forEach(texture => texture.dispose());
