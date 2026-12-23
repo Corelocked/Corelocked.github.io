@@ -7,8 +7,20 @@ import '../components/Animations.css';
 import useScrollReveal from '../hooks/useScrollReveal';
 import useModalFocus from '../hooks/useModalFocus';
 
+// DM Sans is only used by the resume document, so it is fetched when the resume first mounts.
+const RESUME_FONT_HREF = 'https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&display=swap';
+const loadResumeFont = () => {
+  if (navigator.userAgent === 'ReactSnap' || document.getElementById('resume-font')) return;
+  const link = document.createElement('link');
+  link.id = 'resume-font';
+  link.rel = 'stylesheet';
+  link.href = RESUME_FONT_HREF;
+  document.head.appendChild(link);
+};
+
 const Resume = () => {
   const [sectionRef, isVisible] = useScrollReveal({ threshold: 0.2 });
+  React.useEffect(() => { loadResumeFont(); }, []);
 
   const [chooserOpen, setChooserOpen] = React.useState(false);
   const [chooserPurpose, setChooserPurpose] = React.useState('download');

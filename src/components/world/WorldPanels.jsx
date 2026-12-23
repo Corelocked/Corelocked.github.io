@@ -9,8 +9,8 @@ import csharp from '../../assets/images/certificates/dometrain-csharp-certificat
 import powerbi from '../../assets/images/certificates/simplilearn-powerbi-certificate.jpg';
 import blogsharkFeature from '../../assets/images/blogshark-featured.webm';
 import portrait from '../../assets/images/Hero-512.png';
-import { WORK_ENTRIES, EDUCATION_ENTRIES, CURRENT_STACK } from '../About';
-import { skillCategories, icons } from '../Skills';
+import { WORK_ENTRIES, EDUCATION_ENTRIES, CURRENT_STACK } from '../../data/about';
+import { skillCategories, icons } from '../../data/skills';
 import GitHubShowcase from './GitHubShowcase';
 
 const Resume = lazy(() => import('../Resume'));

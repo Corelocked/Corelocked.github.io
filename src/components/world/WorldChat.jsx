@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { getCareerAssistantReply } from '../../utils/careerAssistant';
 import { projects } from '../../data/projects';
 import { certificateDetails } from '../../data/certificates';
-import { skillCategories } from '../Skills';
+import { skillCategories } from '../../data/skills';
 
 export default function WorldChat({ open, onClose }) {
   const [messages, setMessages] = useState([{ author: 'Assistant', text: 'Hi! Ask me about Cedric’s work or experience.' }]);

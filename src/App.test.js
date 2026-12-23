@@ -55,7 +55,7 @@ test('inventory switches lighting and chat accepts portfolio questions', async (
   expect(localStorage.getItem('portfolio-world-lighting')).toBe('night');
   fireEvent.click(screen.getByRole('button',{name:/close portfolio/i}));
   fireEvent.keyDown(window,{code:'KeyT'});
-  const input=screen.getByRole('textbox',{name:/message the portfolio assistant/i});
+  const input=await screen.findByRole('textbox',{name:/message the portfolio assistant/i});
   fireEvent.change(input,{target:{value:'GitHub contributions'}});
   fireEvent.click(screen.getByRole('button',{name:/send/i}));
   expect(within(screen.getByRole('log')).getByRole('link',{name:/github activity/i})).toHaveAttribute('href','/#github');
