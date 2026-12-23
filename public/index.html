@@ -28,18 +28,7 @@
     <meta name="twitter:title" content="Cedric Joshua Palapuz | Full-Stack Web Developer" />
     <meta name="twitter:description" content="Full-stack web projects built with React, Next.js, Node.js, Firebase, and Supabase." />
     <meta name="twitter:image" content="https://corelocked.github.io/preview.png" />
-    <!-- Google Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <script>
-      if (navigator.userAgent !== 'ReactSnap') {
-        const fonts = document.createElement('link');
-        fonts.rel = 'stylesheet';
-        fonts.href = 'https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&family=Fira+Code:wght@400;500&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:ital,wght@0,200..800;1,200..800&display=swap';
-        document.head.appendChild(fonts);
-      }
-    </script>
-    
+    <link rel="preload" href="%PUBLIC_URL%/fonts/minecraft/Minecraft.otf" as="font" type="font/otf" crossorigin>
     <style>
       @font-face {
         font-family: 'Minecraft';
@@ -58,7 +47,7 @@
       body {
         transition: background-color 0.3s ease, color 0.3s ease;
         margin: 0;
-        font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
       }
       
       body.light-theme {
@@ -71,7 +60,7 @@
         color: #f1f5f9;
       }
     </style>
-    <link rel="icon" href="C-Logo.png" />
+    <link rel="icon" type="image/png" sizes="32x32" href="%PUBLIC_URL%/favicon-32.png" />
     <link rel="apple-touch-icon" href="logo192.png" />
     <!--
       manifest.json provides metadata used when your web app is installed on a
