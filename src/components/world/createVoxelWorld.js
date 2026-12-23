@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { arrivalPosition, canWalk, destinationPoint, destinations, islandBounds, isWorldPath } from './destinations';
+import { arrivalPosition, canWalk, collisionBox, destinationPoint, destinations, islandBounds, isWorldPath } from './destinations';
 import { pixelPaths } from './pixelIcons';
 import { buildBlockGrids, buildFloraGrids, gridToCanvasTexture, rgbaGridToCanvasTexture } from './blockTextures';
 import {
@@ -263,7 +263,7 @@ export default function createVoxelWorld(host, callbacks, options = {}) {
     if (station && yawOverride === null) ({ x, z } = destinationPoint(station, x - station.modelX, z - station.modelZ));
     if (!batches.has(mat)) batches.set(mat, []);
     batches.get(mat).push([x, y, z, w, h, d, yaw]);
-    if (solid) obstacles.push({ x, z, w, d, yaw });
+    if (solid) obstacles.push(collisionBox(x, z, w, d, yaw));
   }
 
   function addFlora(mat, x, y, z, scale = 0.85, yaw = 0) {
@@ -1535,6 +1535,17 @@ export default function createVoxelWorld(host, callbacks, options = {}) {
   canvas.addEventListener('pointerup', pointerup); canvas.addEventListener('pointercancel', pointercancel);
   canvas.addEventListener('click', click); canvas.addEventListener('webglcontextlost', contextLost);
 
+  // Static per-world data used by the player each frame, computed once.
+  const destinationEntrances = destinations.map(station => ({ station, entrance: destinationPoint(station, 0, 3.8) }));
+  function canStepPlayer(nx, nz) {
+    if (!canWalk(nx, nz, obstacles)) return false;
+    for (const { actor } of roamers) {
+      const rx = actor.x - nx, rz = actor.z - nz;
+      if (rx * rx + rz * rz < 0.36) return false; // keep 0.6 away from pets
+    }
+    return true;
+  }
+
   function tick(now) {
     frame = 0;
     if (disposed || suspended || document.hidden) return;
@@ -1562,8 +1573,6 @@ export default function createVoxelWorld(host, callbacks, options = {}) {
       const dx = (-Math.sin(yaw) * forward + Math.cos(yaw) * side) * speed;
       const dz = (-Math.cos(yaw) * forward - Math.sin(yaw) * side) * speed;
       const prevX = position.x, prevZ = position.z;
-      const canStepPlayer = (nx, nz) =>
-        canWalk(nx, nz, obstacles) && !roamers.some(r => Math.hypot(r.actor.x - nx, r.actor.z - nz) < 0.6);
       if (dx && canStepPlayer(position.x + dx, position.z)) position.x += dx;
       if (dz && canStepPlayer(position.x, position.z + dz)) position.z += dz;
       const moved = Math.hypot(position.x - prevX, position.z - prevZ);
@@ -1606,12 +1615,11 @@ export default function createVoxelWorld(host, callbacks, options = {}) {
 
       camera.position.set(position.x, 1.85 + vPhys.cameraOffsetY, position.z);
       camera.rotation.set(pitch, yaw, 0, 'YXZ');
-      const target = destinations.find(s => {
-        const entrance = destinationPoint(s, 0, 3.8);
+      const target = destinationEntrances.find(({ entrance }) => {
         const edx = entrance.x - position.x, edz = entrance.z - position.z;
         const distance = Math.hypot(edx, edz);
         return distance < 4.7 && (distance < 1.6 || (-Math.sin(yaw) * edx - Math.cos(yaw) * edz) / distance > -0.15);
-      }) || null;
+      })?.station || null;
       if (target?.id !== nearest?.id) { nearest = target; callbacks.onNearby(target); }
       if (now - lastReport > 120) { lastReport = now; callbacks.onPosition({ ...position, yaw }); }
     }

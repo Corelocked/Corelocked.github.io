@@ -47,12 +47,23 @@ export function sectionFromLocation(pathname, hash) {
   return pathname.replace(/^\/|\/$/g, '');
 }
 
+const WALK_MARGIN = 0.3;
+
+/** A solid footprint with its rotation and reach precomputed, so collision checks stay cheap every frame. */
+export function collisionBox(x, z, w, d, yaw = 0) {
+  const halfW = w / 2 + WALK_MARGIN, halfD = d / 2 + WALK_MARGIN;
+  return { x, z, w, d, yaw, c: Math.cos(yaw || 0), s: Math.sin(yaw || 0), r2: halfW * halfW + halfD * halfD };
+}
+
 export function canWalk(x, z, obstacles) {
   if (Math.abs(x) > islandBounds.x - 1 || Math.abs(z) > islandBounds.z - 1 || Math.abs(x) + Math.abs(z) > islandBounds.diagonal - 2) return false;
-  return !obstacles.some(box => {
-    const cosine = Math.cos(box.yaw || 0), sine = Math.sin(box.yaw || 0);
+  for (let i = 0; i < obstacles.length; i++) {
+    const box = obstacles[i];
     const dx = x - box.x, dz = z - box.z;
+    if (box.r2 !== undefined && dx * dx + dz * dz > box.r2) continue; // too far to touch this box
+    const cosine = box.c ?? Math.cos(box.yaw || 0), sine = box.s ?? Math.sin(box.yaw || 0);
     const localX = dx * cosine - dz * sine, localZ = dx * sine + dz * cosine;
-    return Math.abs(localX) < box.w / 2 + 0.3 && Math.abs(localZ) < box.d / 2 + 0.3;
-  });
+    if (Math.abs(localX) < box.w / 2 + WALK_MARGIN && Math.abs(localZ) < box.d / 2 + WALK_MARGIN) return false;
+  }
+  return true;
 }
