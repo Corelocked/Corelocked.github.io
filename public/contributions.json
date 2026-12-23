@@ -8182,7 +8182,7 @@
   },
   "2026": {
     "Corelocked": {
-      "totalContributions": 496,
+      "totalContributions": 507,
       "weeks": [
         {
           "contributionDays": [
@@ -10166,12 +10166,12 @@
               "weekday": 1
             },
             {
-              "contributionCount": 8,
+              "contributionCount": 14,
               "date": "2026-12-22",
               "weekday": 2
             },
             {
-              "contributionCount": 0,
+              "contributionCount": 5,
               "date": "2026-12-23",
               "weekday": 3
             },
