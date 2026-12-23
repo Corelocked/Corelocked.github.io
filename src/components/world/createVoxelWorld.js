@@ -110,6 +110,8 @@ export default function createVoxelWorld(host, callbacks, options = {}) {
   const materials = new Set([skyDome.material]);
   const textures = new Set();
   const pendingImages = new Set();
+  const imageRequests = new Set(); // in-flight picture fetches, aborted on dispose
+  const deferredImageLoads = []; // started once the first frame is drawn
 
   const charGeoSet = createCharacterGeometrySet(3);
   const armGeometry = skinGeometry(true, 4);
@@ -366,17 +368,34 @@ export default function createVoxelWorld(host, callbacks, options = {}) {
     ctx.fillStyle = '#3b2d22'; ctx.textAlign = 'center'; ctx.font = '32px Minecraft, monospace';
     ctx.fillText(title, 384, h - 42, 670);
     const texture = canvasPanel(tile, x, y, z, width, height);
-    const picture = new Image(); pendingImages.add(picture);
-    picture.onload = () => {
-      pendingImages.delete(picture);
-      if (disposed) return;
-      const scale = Math.min(672 / picture.naturalWidth, (h - 126) / picture.naturalHeight);
-      const w = picture.naturalWidth * scale, imageHeight = picture.naturalHeight * scale;
+    // Pictures load after the first frame and decode off the main thread.
+    deferredImageLoads.push(() => decodePicture(src).then(picture => {
+      if (disposed) { picture.close?.(); return; }
+      const pw = picture.naturalWidth || picture.width, ph = picture.naturalHeight || picture.height;
+      const scale = Math.min(672 / pw, (h - 126) / ph);
+      const w = pw * scale, imageHeight = ph * scale;
       ctx.drawImage(picture, (768 - w) / 2, 38 + (h - 126 - imageHeight) / 2, w, imageHeight);
+      picture.close?.();
       texture.needsUpdate = true; requestRender();
-    };
-    picture.onerror = () => pendingImages.delete(picture);
-    picture.src = src;
+    }).catch(() => { /* The empty frame and its title stay visible. */ }));
+  }
+
+  /** Fetches and decodes an image without blocking the main thread (falls back to <img> where unsupported). */
+  function decodePicture(src) {
+    if (typeof createImageBitmap !== 'function' || typeof fetch !== 'function' || typeof AbortController !== 'function') {
+      return new Promise((resolve, reject) => {
+        const picture = new Image(); pendingImages.add(picture);
+        picture.decoding = 'async';
+        picture.onload = () => { pendingImages.delete(picture); resolve(picture); };
+        picture.onerror = () => { pendingImages.delete(picture); reject(new Error(`Could not load ${src}`)); };
+        picture.src = src;
+      });
+    }
+    const controller = new AbortController(); imageRequests.add(controller);
+    return fetch(src, { signal: controller.signal })
+      .then(response => { if (!response.ok) throw new Error(`Could not load ${src}`); return response.blob(); })
+      .then(blob => createImageBitmap(blob))
+      .finally(() => imageRequests.delete(controller));
   }
 
   function skinMaterial(src, color = '#ffffff', { castsShadow = false } = {}) {
@@ -1673,6 +1692,7 @@ export default function createVoxelWorld(host, callbacks, options = {}) {
     compiled = true;
     render(); // also compiles the few shadow-depth programs and draws the shadow map once
     canvas.style.opacity = '';
+    deferredImageLoads.splice(0).forEach(load => load());
     await yieldTask();
     scheduleLoop(); // no-op while a portfolio panel is open
   })();
@@ -1730,6 +1750,7 @@ export default function createVoxelWorld(host, callbacks, options = {}) {
       canvas.removeEventListener('click', click); canvas.removeEventListener('webglcontextlost', contextLost);
       scene.traverse(object => { if (object.isInstancedMesh) object.dispose(); });
       pendingImages.forEach(picture => { picture.onload = null; picture.onerror = null; picture.src = ''; }); pendingImages.clear();
+      imageRequests.forEach(controller => controller.abort()); imageRequests.clear(); deferredImageLoads.length = 0;
       geometry.dispose(); capsGeometry.dispose(); sidesAndCapsGeometry.dispose(); panelGeometry.dispose(); groundGeometry.dispose(); crossGeometry.dispose(); flatOverlayGeometry.dispose();
       blobShadowGeo.dispose(); skyDome.geometry.dispose(); starGeometry.dispose(); petalGeometry.dispose(); fireflyGeometry.dispose();
       charGeoSet.dispose(); armGeometry.dispose(); catGeoSet.dispose(); dogGeoSet.dispose();
