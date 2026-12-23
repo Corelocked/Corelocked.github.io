@@ -68,7 +68,8 @@ test('introduces Cedric and keeps the pause screen minimal', async () => {
   render(<MemoryRouter initialEntries={['/']} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}><AppContent /></MemoryRouter>);
   await act(async () => {});
   expect(screen.getByRole('heading',{name:/I design the interface/i})).toBeInTheDocument();
-  fireEvent.click(screen.getByRole('button',{name:/let me show you/i}));
+  // The world becomes ready after the welcome card paints and shaders compile.
+  fireEvent.click(await screen.findByRole('button',{name:/let me show you/i}));
   fireEvent.click(screen.getByRole('button',{name:'Pause'}));
   expect(screen.getByRole('button',{name:'Continue'})).toBeInTheDocument();
   expect(screen.getByRole('heading',{name:/Let me show you more/i})).toBeInTheDocument();

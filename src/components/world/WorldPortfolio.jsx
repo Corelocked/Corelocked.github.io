@@ -61,15 +61,25 @@ export default function WorldPortfolio() {
     onError: () => { setFailed(true); setPlaying(false); },
   };
 
+  // Read by the one-time engine setup below without re-running it.
+  const sectionRef = useRef(section); sectionRef.current = section;
+  const daylightRef = useRef(daylight); daylightRef.current = daylight;
   useEffect(() => {
     if (navigator.userAgent === 'ReactSnap') return;
     let cancelled = false;
-    import('./createVoxelWorld').then(async ({ default: createVoxelWorld }) => {
-      await document.fonts?.load('16px Minecraft').catch(() => {});
+    Promise.all([import('./createVoxelWorld'), document.fonts?.load('16px Minecraft').catch(() => {})]).then(async ([{ default: createVoxelWorld }]) => {
+      // Let the welcome card paint before the scene build starts.
+      await new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)));
       if (cancelled) return;
       try {
-        engine.current = createVoxelWorld(host.current, Object.fromEntries(Object.keys(callbacks.current).map(key => [key, (...args) => callbacks.current[key](...args)])));
-        setReady(true);
+        engine.current = createVoxelWorld(
+          host.current,
+          Object.fromEntries(Object.keys(callbacks.current).map(key => [key, (...args) => callbacks.current[key](...args)])),
+          { suspended: Boolean(sectionRef.current), daylight: daylightRef.current },
+        );
+        // Shaders compile in the background; the race keeps the button from waiting forever if compiling stalls.
+        await Promise.race([engine.current.ready ?? Promise.resolve(), new Promise(resolve => setTimeout(resolve, 10000))]);
+        if (!cancelled) setReady(true);
       } catch (error) {
         console.warn('The 3D world could not start. The portfolio is still available.', error);
         setFailed(true);
