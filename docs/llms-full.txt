@@ -26,6 +26,7 @@
 
 ## Experience
 
+- Foxblossom — Web Developer, present. Builds and maintains responsive web experiences, UI improvements, and storefront workflows concurrently with Mega Cat Studios.
 - Mega Cat Studios — Web Developer, April 2026 to present. Maintains Shopify storefronts, improves technical performance and user experience, and performs technical SEO work such as alt-text audits and collection-page title optimization.
 - Pitaka — Lead Developer, March 2026 to present. Designed and launched a personal finance tracker for the Philippine market and ported the web application to mobile while preserving feature parity.
 - Lakbay: Scenic Route Navigation — Technical Lead, October 2025 to February 2026. Developed preference-based route generation and backend logic for real-time route adjustments and user profiles.
@@ -41,6 +42,17 @@
 - Simplilearn — Power BI Professional covering data modeling, DAX, and interactive reporting.
 
 ## Detailed projects
+
+### Uni Launcher
+
+- Type: Windows desktop game launcher.
+- Year: 2026.
+- Summary: Unifies PC games from Steam, Epic Games, Riot Games, Xbox, Minecraft, CurseForge, and Polyfrost OneClient in one library.
+- Highlights: Automatic game discovery, duplicate grouping, playtime tracking, Discord Rich Presence, save backups, and free-game alerts.
+- Technologies: Rust, Tauri 2, SolidJS, TypeScript, and SQLite.
+- Roles: Product Designer, Desktop Developer, and Systems Developer.
+- Case study: https://corelocked.github.io/projects/uni-launcher/info
+- Source: https://github.com/Corelocked/UNI-LAUNCHER
 
 ### Lakbay
 
