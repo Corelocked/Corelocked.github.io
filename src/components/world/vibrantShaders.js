@@ -1,20 +1,22 @@
-export function createVibrantUniforms(THREE) {
+import { BackSide, CanvasTexture, Mesh, SRGBColorSpace, ShaderMaterial, SphereGeometry, Vector3 } from 'three';
+
+export function createVibrantUniforms() {
   return {
     uTime: { value: 0 },
     uDaylight: { value: 1 },
-    uSunDir: { value: new THREE.Vector3(-0.52, 0.56, 0.64).normalize() },
-    uMoonDir: { value: new THREE.Vector3(0.45, 0.58, -0.68).normalize() },
-    uSplashCenter: { value: new THREE.Vector3(0, -10, 0) },
+    uSunDir: { value: new Vector3(-0.52, 0.56, 0.64).normalize() },
+    uMoonDir: { value: new Vector3(0.45, 0.58, -0.68).normalize() },
+    uSplashCenter: { value: new Vector3(0, -10, 0) },
     uSplashStart: { value: -100 },
-    uWakeCenter: { value: new THREE.Vector3(0, -10, 0) },
+    uWakeCenter: { value: new Vector3(0, -10, 0) },
     uWake: { value: 0 },
   };
 }
 
-export function createVibrantSkyDome(THREE, shared) {
-  const geometry = new THREE.SphereGeometry(185, 32, 20);
-  const material = new THREE.ShaderMaterial({
-    side: THREE.BackSide,
+export function createVibrantSkyDome(shared) {
+  const geometry = new SphereGeometry(185, 32, 20);
+  const material = new ShaderMaterial({
+    side: BackSide,
     depthWrite: false,
     fog: false,
     uniforms: {
@@ -76,7 +78,7 @@ export function createVibrantSkyDome(THREE, shared) {
       }
     `,
   });
-  const mesh = new THREE.Mesh(geometry, material);
+  const mesh = new Mesh(geometry, material);
   mesh.frustumCulled = false;
   return { mesh, geometry, material };
 }
@@ -86,25 +88,34 @@ export function applyVibrantBlockShader(
   shared,
   { anchorTop = false, sheen = 0.12, foliageSway = 0.0, subsurface = 0.0 } = {}
 ) {
-  const key = `vibrant-block-${anchorTop ? 1 : 0}-${sheen}-${foliageSway}-${subsurface}`;
-  mat.customProgramCacheKey = () => key;
+  // Per-material values live in uniforms so every block material shares one program.
+  // The generated GLSL below must stay byte-identical for every material.
+  const own = {
+    uSheen: { value: sheen * 1.35 },
+    uSway: { value: foliageSway },
+    uSubsurface: { value: subsurface },
+    uAnchorTop: { value: anchorTop ? 1 : 0 },
+  };
+  mat.customProgramCacheKey = () => 'vibrant-block-v2';
   mat.onBeforeCompile = shader => {
     shader.uniforms.uTime = shared.uTime;
     shader.uniforms.uDaylight = shared.uDaylight;
     shader.uniforms.uSunDir = shared.uSunDir;
+    Object.assign(shader.uniforms, own);
 
     shader.vertexShader = shader.vertexShader
       .replace(
         '#include <common>',
         `#include <common>
         uniform float uTime;
+        uniform float uSway;
+        uniform float uAnchorTop;
         varying vec3 vVibWorldPos;
         varying vec3 vVibWorldNormal;`
       )
       .replace(
         '#include <uv_vertex>',
-        anchorTop
-          ? `
+        `
           #include <uv_vertex>
           #if defined( USE_MAP ) && defined( USE_INSTANCING )
             float _vx = length( instanceMatrix[0].xyz );
@@ -113,19 +124,7 @@ export function applyVibrantBlockShader(
             vec2 _vTile = abs( normal.y ) > 0.5
               ? vec2( _vx, _vz )
               : ( abs( normal.x ) > 0.5 ? vec2( _vz, _vy ) : vec2( _vx, _vy ) );
-            vMapUv = vec2( vMapUv.x * _vTile.x, 1.0 - ( 1.0 - vMapUv.y ) * _vTile.y );
-          #endif
-          `
-          : `
-          #include <uv_vertex>
-          #if defined( USE_MAP ) && defined( USE_INSTANCING )
-            float _vx = length( instanceMatrix[0].xyz );
-            float _vy = length( instanceMatrix[1].xyz );
-            float _vz = length( instanceMatrix[2].xyz );
-            vec2 _vTile = abs( normal.y ) > 0.5
-              ? vec2( _vx, _vz )
-              : ( abs( normal.x ) > 0.5 ? vec2( _vz, _vy ) : vec2( _vx, _vy ) );
-            vMapUv *= _vTile;
+            vMapUv = mix( vMapUv * _vTile, vec2( vMapUv.x * _vTile.x, 1.0 - ( 1.0 - vMapUv.y ) * _vTile.y ), uAnchorTop );
           #endif
           `
       )
@@ -140,13 +139,13 @@ export function applyVibrantBlockShader(
         #endif
         _wPos = modelMatrix * _wPos;
         _wNorm = normalize( mat3( modelMatrix ) * _wNorm );
-        ${foliageSway > 0 ? `
-          float _rustle = sin( uTime * 1.55 + _wPos.x * 0.65 + _wPos.z * 0.55 + _wPos.y * 0.4 ) * ${foliageSway.toFixed(4)};
+        if ( uSway > 0.0 ) {
+          float _rustle = sin( uTime * 1.55 + _wPos.x * 0.65 + _wPos.z * 0.55 + _wPos.y * 0.4 ) * uSway;
           transformed.x += _rustle;
           transformed.z += _rustle * 0.7;
           _wPos.x += _rustle;
           _wPos.z += _rustle * 0.7;
-        ` : ''}
+        }
         vVibWorldPos = _wPos.xyz;
         vVibWorldNormal = _wNorm;`
       );
@@ -157,6 +156,8 @@ export function applyVibrantBlockShader(
         `#include <common>
         uniform float uDaylight;
         uniform vec3 uSunDir;
+        uniform float uSheen;
+        uniform float uSubsurface;
         varying vec3 vVibWorldPos;
         varying vec3 vVibWorldNormal;`
       )
@@ -177,18 +178,16 @@ export function applyVibrantBlockShader(
         float _warmBounce = ( 1.0 - abs( _wn.y ) ) * ( 1.0 - smoothstep( 0.0, 1.6, vVibWorldPos.y ) ) * uDaylight;
         outgoingLight += diffuseColor.rgb * vec3( 0.16, 0.11, 0.05 ) * _warmBounce;
 
-        ${sheen > 0 ? `
-          vec3 _halfV = normalize( normalize( uSunDir ) + _viewDir );
-          float _spec = pow( max( dot( _wn, _halfV ), 0.0 ), 26.0 );
-          float _luma = dot( diffuseColor.rgb, vec3( 0.333 ) );
-          outgoingLight += vec3( 1.0, 0.93, 0.76 ) * _spec * _luma * ${(sheen * 1.35).toFixed(4)} * ( 0.2 + 0.8 * uDaylight );
-        ` : ''}
+        vec3 _halfV = normalize( normalize( uSunDir ) + _viewDir );
+        float _spec = pow( max( dot( _wn, _halfV ), 0.0 ), 26.0 );
+        float _luma = dot( diffuseColor.rgb, vec3( 0.333 ) );
+        outgoingLight += vec3( 1.0, 0.93, 0.76 ) * _spec * _luma * uSheen * ( 0.2 + 0.8 * uDaylight );
 
-        ${subsurface > 0 ? `
+        if ( uSubsurface > 0.0 ) {
           float _backLit = pow( max( dot( -_viewDir, normalize( uSunDir ) ), 0.0 ), 3.0 );
           float _topRim = smoothstep( -0.2, 0.9, _wn.y ) * 0.4 + 0.6;
-          outgoingLight += diffuseColor.rgb * vec3( 0.52, 0.44, 0.28 ) * _backLit * _topRim * ${subsurface.toFixed(4)} * uDaylight;
-        ` : ''}
+          outgoingLight += diffuseColor.rgb * vec3( 0.52, 0.44, 0.28 ) * _backLit * _topRim * uSubsurface * uDaylight;
+        }
         // Vibrant Visuals style bounce-light floor: shadows stay readable, never crushed to black
         vec3 _giFloor = diffuseColor.rgb * mix( vec3( 0.32, 0.35, 0.45 ), vec3( 0.60, 0.60, 0.55 ), uDaylight );
         outgoingLight = max( outgoingLight, _giFloor );`
@@ -198,17 +197,22 @@ export function applyVibrantBlockShader(
 }
 
 export function applyFloraSwayShader(mat, shared, { sway = 0.09 } = {}) {
-  mat.customProgramCacheKey = () => `vibrant-flora-${sway}`;
+  // Per-material sway lives in uniforms so every swaying flora material shares one program.
+  const own = { uSway: { value: sway }, uGust: { value: sway * 0.45 } };
+  mat.customProgramCacheKey = () => 'vibrant-flora-v2';
   mat.onBeforeCompile = shader => {
     shader.uniforms.uTime = shared.uTime;
     shader.uniforms.uDaylight = shared.uDaylight;
     shader.uniforms.uSunDir = shared.uSunDir;
+    Object.assign(shader.uniforms, own);
 
     shader.vertexShader = shader.vertexShader
       .replace(
         '#include <common>',
         `#include <common>
         uniform float uTime;
+        uniform float uSway;
+        uniform float uGust;
         varying vec3 vFloraWorldPos;
         varying float vTipFactor;`
       )
@@ -222,8 +226,8 @@ export function applyFloraSwayShader(mat, shared, { sway = 0.09 } = {}) {
           _rootWorld = instanceMatrix * _rootWorld;
         #endif
         _rootWorld = modelMatrix * _rootWorld;
-        float _wind = sin( uTime * 2.15 + _rootWorld.x * 0.75 + _rootWorld.z * 0.6 ) * ${sway.toFixed(4)} * ( _tip * _tip );
-        float _gust = cos( uTime * 1.35 + _rootWorld.x * 0.4 - _rootWorld.z * 0.5 ) * ${(sway * 0.45).toFixed(4)} * ( _tip * _tip );
+        float _wind = sin( uTime * 2.15 + _rootWorld.x * 0.75 + _rootWorld.z * 0.6 ) * uSway * ( _tip * _tip );
+        float _gust = cos( uTime * 1.35 + _rootWorld.x * 0.4 - _rootWorld.z * 0.5 ) * uGust * ( _tip * _tip );
         transformed.x += _wind;
         transformed.z += _gust;
         vec4 _fWorld = vec4( transformed, 1.0 );
@@ -256,8 +260,8 @@ export function applyFloraSwayShader(mat, shared, { sway = 0.09 } = {}) {
   return mat;
 }
 
-export function createVibrantWaterMaterial(THREE, shared) {
-  const mat = new THREE.ShaderMaterial({
+export function createVibrantWaterMaterial(shared) {
+  const mat = new ShaderMaterial({
     transparent: true,
     depthWrite: false,
     uniforms: {
@@ -364,8 +368,8 @@ export function createVibrantWaterMaterial(THREE, shared) {
   return mat;
 }
 
-export function createWaterfallMaterial(THREE, shared) {
-  return new THREE.ShaderMaterial({
+export function createWaterfallMaterial(shared) {
+  return new ShaderMaterial({
     transparent: true,
     depthWrite: false,
     uniforms: { uTime: shared.uTime, uDaylight: shared.uDaylight },
@@ -402,7 +406,7 @@ export function createWaterfallMaterial(THREE, shared) {
   });
 }
 
-export function createGlowHaloTexture(THREE, textures) {
+export function createGlowHaloTexture(textures) {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = 64;
   const ctx = canvas.getContext('2d');
@@ -413,8 +417,8 @@ export function createGlowHaloTexture(THREE, textures) {
   grad.addColorStop(1, 'rgba(255, 130, 40, 0)');
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, 64, 64);
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
+  const texture = new CanvasTexture(canvas);
+  texture.colorSpace = SRGBColorSpace;
   if (textures) textures.add(texture);
   return texture;
 }

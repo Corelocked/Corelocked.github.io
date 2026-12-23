@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { arrivalPosition, canWalk, collisionBox, destinationPoint, destinations, islandBounds, isWorldPath } from './destinations';
 import { pixelPaths } from './pixelIcons';
-import { buildBlockGrids, buildFloraGrids, gridToCanvasTexture, rgbaGridToCanvasTexture } from './blockTextures';
+import { buildBlockGrids, buildFloraGrids } from './blockTextures';
+import { gridToCanvasTexture, rgbaGridToCanvasTexture } from './canvasTextures';
 import {
   createVibrantUniforms,
   createVibrantSkyDome,
@@ -79,8 +80,8 @@ export default function createVoxelWorld(host, callbacks, options = {}) {
   canvas.style.transition = 'opacity 300ms ease';
   host.appendChild(canvas);
 
-  const vibrant = createVibrantUniforms(THREE);
-  const skyDome = createVibrantSkyDome(THREE, vibrant);
+  const vibrant = createVibrantUniforms();
+  const skyDome = createVibrantSkyDome(vibrant);
   scene.add(skyDome.mesh);
 
   const camera = new THREE.PerspectiveCamera(49, 1, 0.1, 240);
@@ -138,7 +139,7 @@ export default function createVoxelWorld(host, callbacks, options = {}) {
     key,
     { anchorTop = false, transparent = false, opacity = 1, basic = false, tiled = true, sheen = 0.1, foliageSway = 0, subsurface = 0 } = {}
   ) {
-    const map = gridToCanvasTexture(THREE, blockGrids[key], textures);
+    const map = gridToCanvasTexture(blockGrids[key], textures);
     const mat = basic
       ? new THREE.MeshBasicMaterial({ map, transparent, opacity })
       : new THREE.MeshLambertMaterial({ color: '#ffffff', map, transparent, opacity });
@@ -150,7 +151,7 @@ export default function createVoxelWorld(host, callbacks, options = {}) {
   }
 
   function floraMaterial(key, { sway = 0.085, basic = false, doubleSide = false } = {}) {
-    const map = rgbaGridToCanvasTexture(THREE, floraGrids[key], textures);
+    const map = rgbaGridToCanvasTexture(floraGrids[key], textures);
     const side = doubleSide ? THREE.DoubleSide : THREE.FrontSide;
     const mat = basic
       ? new THREE.MeshBasicMaterial({ map, alphaTest: 0.5, side })
@@ -196,8 +197,8 @@ export default function createVoxelWorld(host, callbacks, options = {}) {
   const roof = texturedMaterial('roof', { sheen: 0.28 });
   const roofTile = texturedMaterial('roofTile', { sheen: 0.3 });
   const vermilion = texturedMaterial('vermilion', { sheen: 0.16 });
-  const glassTex = rgbaGridToCanvasTexture(THREE, floraGrids.glass, textures);
-  const glassMat = new THREE.MeshLambertMaterial({ map: glassTex, transparent: true, opacity: 0.9, alphaTest: 0.05, side: THREE.DoubleSide });
+  const glassTex = rgbaGridToCanvasTexture(floraGrids.glass, textures);
+  const glassMat = new THREE.MeshLambertMaterial({ map: glassTex, transparent: true, opacity: 0.9, alphaTest: 0.05, side: THREE.DoubleSide, forceSinglePass: true });
   applyVibrantBlockShader(glassMat, vibrant, { sheen: 0.5 });
   materials.add(glassMat);
 
@@ -216,9 +217,9 @@ export default function createVoxelWorld(host, callbacks, options = {}) {
   const purple = texturedMaterial('purple', { sheen: 0.05 });
   const red = texturedMaterial('red', { sheen: 0.05 });
   const white = texturedMaterial('white', { sheen: 0.05 });
-  const water = createVibrantWaterMaterial(THREE, vibrant);
+  const water = createVibrantWaterMaterial(vibrant);
   materials.add(water);
-  const waterfall = createWaterfallMaterial(THREE, vibrant);
+  const waterfall = createWaterfallMaterial(vibrant);
   materials.add(waterfall);
   const glow = texturedMaterial('glow', { basic: true, tiled: false });
   const sunMaterial = flatMaterial('#fff7c2', { basic: true, fog: false });
@@ -236,7 +237,7 @@ export default function createVoxelWorld(host, callbacks, options = {}) {
   const lilyPadMat = floraMaterial('lilyPad', { sway: 0 });
   const campfireFlameMat = floraMaterial('campfireFlame', { basic: true, sway: 0 });
 
-  const glowHaloTexture = createGlowHaloTexture(THREE, textures);
+  const glowHaloTexture = createGlowHaloTexture(textures);
   // All halos are drawn as one instanced mesh whose quads always face the camera, like sprites.
   const glowHaloMaterial = new THREE.MeshBasicMaterial({
     map: glowHaloTexture,
@@ -1128,7 +1129,9 @@ export default function createVoxelWorld(host, callbacks, options = {}) {
   const corelockedTag = makeNameTagSprite('Corelocked', 1.25);
   corelockedTag.position.set(0, 2.28, 0);
   corelockedRig.root.add(corelockedTag);
-  const heldPoppy = new THREE.Mesh(crossGeometry, poppyMat);
+  const heldPoppy = new THREE.InstancedMesh(crossGeometry, poppyMat, 1);
+  heldPoppy.setMatrixAt(0, new THREE.Matrix4());
+  heldPoppy.computeBoundingSphere();
   heldPoppy.scale.setScalar(0.36);
   heldPoppy.position.set(0, -0.62, 0.14);
   heldPoppy.rotation.x = 0.65;
