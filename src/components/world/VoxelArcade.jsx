@@ -1,8 +1,16 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { getHighscore, setHighscore } from '../../utils/highscores';
 import { blueprints, CREEPER_COUNT, MINE_SIZE, matchesBlueprint, neighbors, plantCreepers, revealTiles } from './arcadeRules';
 
+const Tetris = lazy(() => import('../games/Tetris'));
+const EmberTide = lazy(() => import('./EmberTide'));
+const WildlingTrail = lazy(() => import('./WildlingTrail'));
+
 const GAMES = [
+  {id:'doom',title:'DOOM',symbol:'☢',tag:'CLASSIC FPS / SHAREWARE EPISODE 1',description:'id Software’s 1993 shooter. The free shareware episode, Knee-Deep in the Dead, runs in a DOS emulator in your browser.'},
+  {id:'tetris',title:'Tetris',symbol:'▚',tag:'PUZZLE / ENDLESS',description:'My falling-block puzzle build. Rotate pieces, clear lines, and chase a new high score.'},
+  {id:'ember',title:'Ember & Tide',symbol:'♨',tag:'CO-OP PLATFORMER / 3 LEVELS',description:'An original two-player puzzle platformer. Fire walks on lava, water wades through pools. Work together to reach both doors.'},
+  {id:'wildling',title:'Wildling Trail',symbol:'✦',tag:'CREATURE RPG / 5 BATTLES',description:'An original creature battler. Pick a partner, catch wild creatures, and beat the trail warden.'},
   {id:'ore',title:'Ore Rush',symbol:'◆',tag:'MINING / 30 SECONDS',description:'Chase diamonds, collect gold, and keep your pick away from TNT.'},
   {id:'craft',title:'Crafting Bench',symbol:'▦',tag:'BUILDING / 4 BLUEPRINTS',description:'Choose your materials and rebuild each pattern, one square at a time.'},
   {id:'sweep',title:'Creeper Sweep',symbol:'☠',tag:'EXPLORATION / 64 TILES',description:'Read the numbers, mark the danger, and uncover a safe path through the mine.'},
@@ -87,6 +95,22 @@ function CreeperSweep() {
   })}</div><p className="voxel-game-notice" role="status">{lost?'Boom! A creeper found you. Start a new mine to try again.':won?'Mine secured! Every safe tile is uncovered.':phase==='ready'?'Your first dig and its neighbors are always safe.':'Numbers count nearby creepers. Clear every safe tile to win.'}</p><p className="voxel-game-tip">Click to dig. Right-click to flag, or switch to Flag mode on touch screens. Flagged squares are protected from digging.</p></>;
 }
 
+function DoomCabinet() {
+  const [loaded,setLoaded]=useState(false);
+  const src=`${process.env.PUBLIC_URL}/games/doom/index.html`;
+  return <>{loaded
+    ?<div className="doom-screen"><iframe title="DOOM shareware running in a DOS emulator" src={src} allow="fullscreen; autoplay" allowFullScreen /></div>
+    :<div className="doom-screen doom-idle"><p>Episode 1: Knee-Deep in the Dead</p><button className="world-button" onClick={()=>setLoaded(true)}>Load DOOM</button><small>Downloads the 2 MB shareware game and a DOS emulator.</small></div>}
+    <p className="voxel-game-tip">Press the play button, then click the screen to lock the mouse. Arrow keys move, Ctrl fires, Space opens doors, Shift runs, and Esc opens DOOM’s menu. Use the emulator’s side bar for fullscreen. <a href={src} target="_blank" rel="noreferrer">Open in a new tab ↗</a></p>
+    <p className="voxel-game-tip">DOOM shareware © 1993 id Software, shared unmodified as its license allows. Emulation by <a href="https://js-dos.com" target="_blank" rel="noreferrer">js-dos</a>.</p></>;
+}
+
+function TetrisCabinet() {
+  return <><div className="tetris-well"><Tetris /></div><p className="voxel-game-tip">Arrow keys or W A S D move and rotate, Space drops the piece. On touch screens, tap a side to move, tap the top to rotate, and swipe down to drop.</p></>;
+}
+
+const GAME_COMPONENTS={doom:DoomCabinet,tetris:TetrisCabinet,ember:EmberTide,wildling:WildlingTrail,ore:OreRush,craft:CraftingBench,sweep:CreeperSweep};
+
 export default function VoxelArcade() {
   const [active,setActive]=useState(null);
   const heading=useRef(null);
@@ -96,8 +120,9 @@ export default function VoxelArcade() {
     if(dialog)dialog.scrollTop=0;
   },[active]);
   const game=GAMES.find(item=>item.id===active);
-  return <div className="world-collection voxel-arcade"><h1 ref={heading} tabIndex={-1}>{game?game.title:'Try a game.'}</h1><p className="world-panel-intro">{game?game.description:'A few mini-games I made for this site.'}</p>
-    {game?<><button className="voxel-arcade-back" onClick={()=>setActive(null)}>← All mini-games</button><div className={`voxel-game-stage game-${active}`} key={active}>{active==='ore'?<OreRush />:active==='craft'?<CraftingBench />:<CreeperSweep />}</div></>:<div className="voxel-arcade-grid">{GAMES.map(item=><button key={item.id} className={`voxel-game-card card-${item.id}`} onClick={()=>setActive(item.id)}><div className="voxel-game-art" aria-hidden="true"><span>{item.symbol}</span><i /><i /><i /></div><small>{item.tag}</small><h2>{item.title}</h2><p>{item.description}</p><strong>Play game →</strong></button>)}</div>}
+  const Game=GAME_COMPONENTS[active];
+  return <div className="world-collection voxel-arcade"><h1 ref={heading} tabIndex={-1}>{game?game.title:'Try a game.'}</h1><p className="world-panel-intro">{game?game.description:'A classic, a few originals, and some mini-games I made for this site.'}</p>
+    {game?<><button className="voxel-arcade-back" onClick={()=>setActive(null)}>← All games</button><div className={`voxel-game-stage game-${active}`} key={active}><Suspense fallback={<p className="voxel-game-notice" role="status">Loading game…</p>}><Game /></Suspense></div></>:<div className="voxel-arcade-grid">{GAMES.map(item=><button key={item.id} className={`voxel-game-card card-${item.id}`} onClick={()=>setActive(item.id)}><div className="voxel-game-art" aria-hidden="true"><span>{item.symbol}</span><i /><i /><i /></div><small>{item.tag}</small><h2>{item.title}</h2><p>{item.description}</p><strong>Play game →</strong></button>)}</div>}
     <p className="voxel-game-tip">Personal bests are saved only in this browser.</p>
   </div>;
 }

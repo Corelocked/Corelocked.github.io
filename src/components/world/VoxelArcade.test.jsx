@@ -56,3 +56,45 @@ test('creeper sweep supports flags, losing, resetting, and winning',()=>{
   expect(screen.getByRole('status')).toHaveTextContent('Mine secured!');
   expect(cells()[0]).toBeDisabled();
 });
+
+test('doom loads the shareware emulator page only after the player asks for it',()=>{
+  render(<VoxelArcade />);
+  fireEvent.click(screen.getByRole('button',{name:/doom/i}));
+  expect(screen.queryByTitle(/DOOM shareware/)).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button',{name:'Load DOOM'}));
+  expect(screen.getByTitle(/DOOM shareware/)).toHaveAttribute('src','/games/doom/index.html');
+  fireEvent.click(screen.getByRole('button',{name:'← All games'}));
+  expect(screen.getByRole('heading',{level:1})).toHaveTextContent('Try a game.');
+});
+
+test('tetris opens in the arcade',async()=>{
+  const { ThemeContext } = require('../../context/ThemeContext');
+  const noopContext=new Proxy({},{get:()=>()=>{}});
+  jest.spyOn(HTMLCanvasElement.prototype,'getContext').mockReturnValue(noopContext);
+  render(<ThemeContext.Provider value={{darkMode:true}}><VoxelArcade /></ThemeContext.Provider>);
+  fireEvent.click(screen.getByRole('button',{name:/tetris/i}));
+  expect(await screen.findByRole('button',{name:'Start'})).toBeInTheDocument();
+});
+
+test('ember and tide starts a level and can be restarted',async()=>{
+  jest.spyOn(window,'requestAnimationFrame').mockImplementation(()=>1);
+  jest.spyOn(window,'cancelAnimationFrame').mockImplementation(()=>{});
+  render(<VoxelArcade />);
+  fireEvent.click(screen.getByRole('button',{name:/ember & tide/i}));
+  fireEvent.click(await screen.findByRole('button',{name:'Start level'}));
+  expect(screen.getByRole('status')).toHaveTextContent('orange door');
+  expect(screen.getByRole('button',{name:'Ember jump'})).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button',{name:'Restart level'}));
+  expect(screen.getByText('0 / 4')).toBeInTheDocument();
+});
+
+test('wildling trail lets the player choose a partner and fight',async()=>{
+  jest.spyOn(Math,'random').mockReturnValue(.5);
+  render(<VoxelArcade />);
+  fireEvent.click(screen.getByRole('button',{name:/wildling trail/i}));
+  fireEvent.click(await screen.findByRole('button',{name:/cindercub/i}));
+  expect(screen.getByRole('status')).toHaveTextContent('A wild Pebblet appeared!');
+  fireEvent.click(screen.getByRole('button',{name:/ember snap/i}));
+  expect(screen.getByRole('status')).toHaveTextContent('Cindercub used Ember Snap.');
+  expect(screen.getByRole('button',{name:/throw snare/i})).toBeEnabled();
+});

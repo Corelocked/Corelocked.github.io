@@ -2139,6 +2139,393 @@
   text-shadow: 4px 4px 0 #153610;
 }
 
+.card-doom .voxel-game-art {
+  background-color: #4a1410;
+}
+
+.card-doom .voxel-game-art > span {
+  color: #ff5a2a;
+  text-shadow: 4px 4px 0 #1c0704;
+}
+
+.card-tetris .voxel-game-art {
+  background-color: #2c2a5c;
+}
+
+.card-tetris .voxel-game-art > span {
+  color: #b48cff;
+  text-shadow: 4px 4px 0 #15133a;
+}
+
+.card-ember .voxel-game-art {
+  background-color: #1f2a3a;
+  background-image: linear-gradient(90deg, rgba(240, 109, 34, 0.55) 0 50%, rgba(47, 141, 220, 0.55) 50% 100%);
+}
+
+.card-ember .voxel-game-art > span {
+  color: #ffd24a;
+  text-shadow: 4px 4px 0 #3a1d08;
+}
+
+.card-wildling .voxel-game-art {
+  background-color: #2d5a2a;
+}
+
+.card-wildling .voxel-game-art > span {
+  color: #f6f1a8;
+  text-shadow: 4px 4px 0 #153610;
+}
+
+/* DOOM */
+.voxel-game-stage.game-doom {
+  max-width: 920px;
+  padding: 14px;
+}
+
+.doom-screen {
+  aspect-ratio: 4 / 3;
+  background: #000000;
+  border: 3px solid var(--mc-ink);
+}
+
+.doom-screen iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.doom-idle {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  color: #f2d7c9;
+  background:
+    radial-gradient(circle at 50% 40%, rgba(255, 90, 42, 0.35), transparent 60%),
+    #120504;
+}
+
+.doom-idle p {
+  margin: 0;
+  font-size: 15px;
+}
+
+.doom-idle small {
+  font-size: 12px;
+  color: #c7a99b;
+}
+
+.voxel-game-tip a {
+  text-decoration: underline !important;
+}
+
+/* Tetris */
+.tetris-well {
+  position: relative;
+  min-height: 420px;
+  padding: 16px 10px;
+  background: #1d2129;
+  border: 3px solid var(--mc-ink);
+}
+
+/* Ember & Tide */
+.voxel-game-stage.game-ember {
+  max-width: 760px;
+}
+
+.ember-tide-screen {
+  position: relative;
+  border: 3px solid var(--mc-ink);
+  background: #18202b;
+}
+
+.ember-tide-screen canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  image-rendering: pixelated;
+}
+
+.ember-tide-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  background: rgba(10, 13, 20, 0.62);
+}
+
+.ember-tide-overlay strong {
+  color: #ffffff;
+  font-size: 24px;
+  text-shadow: 3px 3px 0 #000000;
+}
+
+.ember-tide-pads {
+  display: none;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ember-tide-pad {
+  display: grid;
+  flex: 1;
+  max-width: 180px;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.ember-tide-pad span {
+  grid-column: 1 / -1;
+  font-size: 11px;
+  color: #3f3f3f;
+}
+
+.voxel-portfolio .ember-tide-pad button {
+  width: 100%;
+  height: 52px;
+  padding: 0;
+  border: 2px solid var(--mc-ink);
+  color: #ffffff;
+  font-size: 18px;
+  touch-action: none;
+  user-select: none;
+}
+
+.pad-ember button {
+  background: #d9621c;
+}
+
+.pad-tide button {
+  background: #2577c4;
+}
+
+.voxel-game-actions {
+  margin-top: 14px;
+}
+
+@media (pointer: coarse) {
+  .ember-tide-pads {
+    display: flex;
+  }
+}
+
+/* Wildling Trail */
+.wildling-heading {
+  margin: 0 0 14px;
+  font-size: 16px;
+}
+
+.wildling-starters {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+
+.voxel-portfolio .wildling-starters button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 8px;
+  border: 2px solid var(--mc-ink);
+  background: var(--mc-paper);
+  box-shadow: inset 2px 2px 0 #ffffff, inset -2px -2px 0 var(--mc-gui-lo);
+  color: #1f1f1f;
+}
+
+.voxel-portfolio .wildling-starters button:hover {
+  background: #ffffff;
+}
+
+.wildling-starters small {
+  font-size: 11px;
+  color: #555555;
+}
+
+.wildling-sprite {
+  image-rendering: pixelated;
+  flex: none;
+}
+
+.wildling-type {
+  display: inline-block;
+  padding: 2px 7px;
+  color: #ffffff;
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.4);
+}
+
+.wildling-arena {
+  display: grid;
+  gap: 10px;
+  padding: 16px;
+  min-height: 250px;
+  border: 3px solid var(--mc-ink);
+  background: linear-gradient(#bfe6ff 0 52%, #8fcf6a 52% 100%);
+}
+
+.wildling-rest {
+  place-items: center;
+}
+
+.wildling-team-row {
+  display: flex;
+  gap: 14px;
+}
+
+.wildling-combatant {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.wildling-combatant.is-foe {
+  flex-direction: row-reverse;
+  justify-content: flex-start;
+}
+
+.wildling-card {
+  display: grid;
+  gap: 5px;
+  min-width: 180px;
+  padding: 10px 12px;
+  text-align: left;
+  background: rgba(247, 244, 236, 0.94);
+  border: 2px solid var(--mc-ink);
+}
+
+.wildling-card .wildling-type {
+  justify-self: start;
+}
+
+.wildling-card small {
+  font-size: 10px;
+  color: #5c6055;
+}
+
+.wildling-card strong {
+  font-size: 15px;
+  color: #1f1f1f;
+}
+
+.wildling-card strong span {
+  font-size: 12px;
+  color: #555555;
+}
+
+.wildling-card em {
+  font-style: normal;
+  font-size: 11px;
+  color: #3f3f3f;
+}
+
+.wildling-hp {
+  height: 8px;
+  background: #3a3e45;
+  border: 1px solid var(--mc-ink);
+}
+
+.wildling-hp i {
+  display: block;
+  height: 100%;
+  transition: width 0.3s ease;
+}
+
+.wildling-log {
+  min-height: 72px;
+}
+
+.wildling-log p {
+  margin: 0;
+}
+
+.wildling-actions {
+  display: grid;
+  gap: 10px;
+}
+
+.wildling-moves,
+.wildling-commands {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+
+.voxel-portfolio .wildling-moves button,
+.voxel-portfolio .wildling-commands button,
+.voxel-portfolio .wildling-team button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 11px 12px;
+  border: 2px solid var(--mc-ink);
+  background: var(--mc-stone-solid);
+  color: #ffffff;
+  box-shadow: inset 2px 2px 0 var(--mc-stone-hi), inset -2px -2px 0 var(--mc-stone-lo);
+  font-size: 13px;
+}
+
+.voxel-portfolio .wildling-moves button:hover,
+.voxel-portfolio .wildling-commands button:hover:not(:disabled),
+.voxel-portfolio .wildling-team button:hover:not(:disabled) {
+  background: #3d4452;
+}
+
+.voxel-portfolio .voxel-game-stage .wildling-commands button:disabled,
+.voxel-portfolio .voxel-game-stage .wildling-team button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.wildling-team {
+  display: grid;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.wildling-team small {
+  font-size: 12px;
+  color: #3f3f3f;
+}
+
+.game-ember .voxel-game-stats strong,
+.game-wildling .voxel-game-stats strong {
+  white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+  .game-ember .voxel-game-stats strong,
+  .game-wildling .voxel-game-stats strong {
+    font-size: 18px;
+  }
+
+  .wildling-starters {
+    grid-template-columns: 1fr;
+  }
+
+  .wildling-combatant .wildling-sprite {
+    width: 64px;
+    height: 64px;
+  }
+
+  .wildling-card {
+    min-width: 0;
+    flex: 1;
+  }
+
+  .tetris-well {
+    min-height: 360px;
+  }
+}
+
 .voxel-game-card small {
   font-size: 11px;
   color: #5c6055;
