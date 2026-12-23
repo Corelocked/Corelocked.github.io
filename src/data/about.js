@@ -17,12 +17,23 @@ import { ReactComponent as PageFlyIcon } from '../assets/icons/pagefly.svg';
 import { ReactComponent as WordPressIcon } from '../assets/icons/wordpress.svg';
 import { ReactComponent as ElementorIcon } from '../assets/icons/elementor.svg';
 import { ReactComponent as LiquidIcon } from '../assets/icons/liquid.svg';
+// Small WebP logos shown in the world's About panel; the originals stay for other pages.
+import foxblossomThumb from '../assets/images/thumbs/logo-foxblossom.webp';
+import megacatThumb from '../assets/images/thumbs/logo-megacat.webp';
+import pitakaThumb from '../assets/images/thumbs/logo-pitaka.webp';
+import lakbayThumb from '../assets/images/thumbs/logo-lakbay.webp';
+import etalaThumb from '../assets/images/thumbs/logo-e-tala.webp';
+import blogsharkThumb from '../assets/images/thumbs/logo-blogshark.webp';
+import innsightThumb from '../assets/images/thumbs/logo-innsight.webp';
+import pnriThumb from '../assets/images/thumbs/logo-pnri.webp';
+import ciitThumb from '../assets/images/thumbs/logo-ciit.webp';
 
 export const WORK_ENTRIES = [
   {
     id: 'foxblossom',
     badge: 'FB',
     logo: foxblossomLogo,
+    thumb: foxblossomThumb,
     org: 'Foxblossom',
     role: 'Web Developer',
     date: 'Present',
@@ -36,6 +47,7 @@ export const WORK_ENTRIES = [
     id: 'megacat',
     badge: 'MCS',
     logo: megacatLogo,
+    thumb: megacatThumb,
     org: 'Mega Cat Studios',
     role: 'Web Developer (Full-time)',
     date: 'Apr 2026 - Present',
@@ -50,6 +62,7 @@ export const WORK_ENTRIES = [
     id: 'pitaka',
     badge: 'PT',
     logo: pitakaLogo,
+    thumb: pitakaThumb,
     org: 'Pitaka',
     role: 'Lead Developer',
     date: 'Mar 2026 - Present',
@@ -63,6 +76,7 @@ export const WORK_ENTRIES = [
     id: 'lakbay',
     badge: 'LK',
     logo: lakbayLogo,
+    thumb: lakbayThumb,
     org: 'Lakbay: Scenic Route Navigation',
     role: 'Technical Lead',
     date: 'Oct 2025 - Feb 2026',
@@ -76,6 +90,7 @@ export const WORK_ENTRIES = [
     id: 'e-tala',
     badge: 'ET',
     logo: etalaLogo,
+    thumb: etalaThumb,
     org: 'E-TALA: Inventory Management System',
     role: 'Technical Lead',
     date: 'Oct 2025 - Nov 2025',
@@ -89,6 +104,7 @@ export const WORK_ENTRIES = [
     id: 'blogshark',
     badge: 'BS',
     logo: blogsharkLogo,
+    thumb: blogsharkThumb,
     org: 'BlogShark: Blogging Website',
     role: 'Technical Lead',
     date: 'May 2025 - Aug 2025',
@@ -102,6 +118,7 @@ export const WORK_ENTRIES = [
     id: 'innsight',
     badge: 'IN',
     logo: innsightLogo,
+    thumb: innsightThumb,
     org: 'InnSight: AI Virtual Assistant',
     role: 'Technical Lead',
     date: 'Sep 2024 - Nov 2024',
@@ -115,6 +132,7 @@ export const WORK_ENTRIES = [
     id: 'pnri',
     badge: 'PN',
     logo: pnriLogo,
+    thumb: pnriThumb,
     org: 'Philippine Nuclear Research Institute (PNRI)',
     role: 'Work Immersion Intern',
     date: 'Feb 2020',
@@ -130,6 +148,7 @@ export const EDUCATION_ENTRIES = [
     id: 'ciit',
     badge: 'CI',
     logo: ciitLogo,
+    thumb: ciitThumb,
     org: 'CIIT College of Arts and Technology',
     role: 'Bachelor of Science in Computer Science',
     date: 'Expected Oct 2027',

@@ -8,7 +8,7 @@ import award from '../../assets/images/inabel-awards-2026-innsight.jpg';
 import csharp from '../../assets/images/certificates/dometrain-csharp-certificate.jpg';
 import powerbi from '../../assets/images/certificates/simplilearn-powerbi-certificate.jpg';
 import blogsharkFeature from '../../assets/images/blogshark-featured.webm';
-import portrait from '../../assets/images/Hero-512.png';
+import { worldImages } from './worldImages';
 import { WORK_ENTRIES, EDUCATION_ENTRIES, CURRENT_STACK } from '../../data/about';
 import { skillCategories, icons } from '../../data/skills';
 import GitHubShowcase from './GitHubShowcase';
@@ -26,10 +26,10 @@ export function PixelIcon({ name, className = '' }) {
 function BuilderStory() {
   return <div className="world-collection">
     <h1>About me.</h1>
-    <div className="world-profile"><img src={portrait} alt="Cedric Joshua Palapuz" /><div><h2>Cedric Joshua Palapuz</h2><p className="world-profile-role">Web Developer · Foxblossom &amp; Mega Cat Studios · Philippines</p><p>I’m a Computer Science student and full-stack web developer currently working at both Foxblossom and Mega Cat Studios. I build responsive interfaces, reliable backend services, and practical applications—from finance dashboards and route engines to AI assistants and Shopify storefronts.</p><p>I work across Firebase and Supabase depending on the product. I care about maintainable code, thoughtful products, and solving real problems through technology.</p><Link className="world-text-link" to="/contact">Let’s talk ↗</Link></div></div>
+    <div className="world-profile"><img src={worldImages.portrait} alt="Cedric Joshua Palapuz" width={180} height={210} decoding="async" /><div><h2>Cedric Joshua Palapuz</h2><p className="world-profile-role">Web Developer · Foxblossom &amp; Mega Cat Studios · Philippines</p><p>I’m a Computer Science student and full-stack web developer currently working at both Foxblossom and Mega Cat Studios. I build responsive interfaces, reliable backend services, and practical applications—from finance dashboards and route engines to AI assistants and Shopify storefronts.</p><p>I work across Firebase and Supabase depending on the product. I care about maintainable code, thoughtful products, and solving real problems through technology.</p><Link className="world-text-link" to="/contact">Let’s talk ↗</Link></div></div>
     <div className="world-current-stack"><h2>Currently using</h2><div>{CURRENT_STACK.map(skill => <span key={skill.name}>{skill.icon}{skill.name}</span>)}</div></div>
     <h2 className="world-subheading">The journey so far</h2>
-    <div className="world-career-timeline">{[...WORK_ENTRIES,...EDUCATION_ENTRIES].map(entry => <article key={entry.id}><div className="world-career-date">{entry.date}</div><div className="world-career-entry"><div className="world-career-heading">{entry.logo ? <img src={entry.logo} alt="" loading="lazy" /> : <span className="world-career-badge" aria-hidden="true">{entry.badge}</span>}<div><h3>{entry.org}</h3><p>{entry.role}</p></div></div><ul>{entry.bullets.map(bullet => <li key={bullet}>{bullet}</li>)}</ul><div className="world-tags">{entry.tags.map(tag => <span key={tag}>{tag}</span>)}</div></div></article>)}</div>
+    <div className="world-career-timeline">{[...WORK_ENTRIES,...EDUCATION_ENTRIES].map(entry => <article key={entry.id}><div className="world-career-date">{entry.date}</div><div className="world-career-entry"><div className="world-career-heading">{entry.logo ? <img src={entry.thumb || entry.logo} alt="" width={42} height={42} loading="lazy" decoding="async" /> : <span className="world-career-badge" aria-hidden="true">{entry.badge}</span>}<div><h3>{entry.org}</h3><p>{entry.role}</p></div></div><ul>{entry.bullets.map(bullet => <li key={bullet}>{bullet}</li>)}</ul><div className="world-tags">{entry.tags.map(tag => <span key={tag}>{tag}</span>)}</div></div></article>)}</div>
   </div>;
 }
 
@@ -52,7 +52,7 @@ function ProjectCollection() {
     <p className="world-result-count" aria-live="polite">{visible.length} projects</p>
     <div className="world-project-grid">
       {visible.map(project => <Link className="world-project-card" to={`/projects/${project.slug}/info`} key={project.id}>
-        <div className="world-project-image"><img src={project.image} alt="" loading="lazy" />{project.featured && <span>FEATURED</span>}</div>
+        <div className="world-project-image"><img src={project.thumb?.src || project.image} alt="" width={project.thumb?.width} height={project.thumb?.height} loading="lazy" decoding="async" />{project.featured && <span>FEATURED</span>}</div>
         <div className="world-project-copy"><small>{project.eyebrow || project.category[0]} <span>{project.year}</span></small><h2>{project.title} <span aria-hidden="true">↗</span></h2><p>{project.tagline || project.description}</p><div className="world-tags">{project.technologies.map(tech => <span key={tech}>{tech}</span>)}</div></div>
       </Link>)}
     </div>
@@ -62,12 +62,13 @@ function ProjectCollection() {
 
 function AchievementWall() {
   const images = { inabel: award, csharp, powerbi };
+  const sizes = { inabel: [800, 600], csharp: [720, 450], powerbi: [720, 509] };
   return <div className="world-collection">
     <h1>A few things I’m proud of.</h1>
 
     <div className="world-awards">
       {certificateDetails.map(certificate => <article className={`world-award ${certificate.type === 'achievement' ? 'world-award-featured' : ''}`} key={certificate.image}>
-        <a href={images[certificate.image]} target="_blank" rel="noreferrer" aria-label={`View full image: ${certificate.title}`}><img src={images[certificate.image]} alt={certificate.alt} loading="lazy" /></a>
+        <a href={images[certificate.image]} target="_blank" rel="noreferrer" aria-label={`View full image: ${certificate.title}`}><img src={worldImages[certificate.image]} alt={certificate.alt} width={sizes[certificate.image][0]} height={sizes[certificate.image][1]} loading="lazy" decoding="async" /></a>
         <div>{certificate.badge && <span className="world-award-badge">★ {certificate.badge}</span>}<h2>{certificate.title}</h2><p>{certificate.description}</p>{certificate.project && <Link to="/projects/innsight/info" className="world-text-link">Explore InnSight ↗</Link>}</div>
       </article>)}
       <article className="world-award"><video src={blogsharkFeature} controls preload="none" playsInline aria-label="BlogShark featured post" /><div><span className="world-award-badge">FEATURED WORK</span><h2>BlogShark on CIIT social media</h2><p>A full-stack blogging platform, built from scratch and featured by CIIT.</p><Link to="/projects/blogshark/info" className="world-text-link">Explore BlogShark ↗</Link></div></article>
