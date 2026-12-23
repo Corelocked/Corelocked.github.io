@@ -13,6 +13,7 @@ export const projects = [
     roles: ['Product Design', 'Desktop', 'Systems'],
     githubLink: 'https://github.com/Corelocked/UNI-LAUNCHER',
     image: require('../assets/images/uni-launcher.png'),
+    thumb: { src: require('../assets/images/thumbs/uni-launcher.webp'), width: 138, height: 138 },
     featured: true,
     highlights: [
       'Automatically discovers installed games and watches for library changes',
@@ -38,6 +39,7 @@ export const projects = [
     website: '#',
     previewWebm: require('../assets/images/lakbay-showcase.webm'),
     image: require('../assets/images/lakbay-logo2.png'),
+    thumb: { src: require('../assets/images/world/lakbay.webp'), width: 138, height: 138 },
     featured: true,
     isWIP: false,
     highlights: [
@@ -62,6 +64,7 @@ export const projects = [
     liveDemo: 'https://youtu.be/T-8okZkfd_0',
     website: 'https://blogshark.vercel.app/',
     image: require('../assets/images/blogshark-logo.png'),
+    thumb: { src: require('../assets/images/world/blogshark.webp'), width: 138, height: 138 },
     featured: true,
     status: 'Shipped',
     highlights: [
@@ -86,6 +89,7 @@ export const projects = [
     liveDemo: 'https://pitaka-sigma.vercel.app/',
     website: 'https://pitaka-sigma.vercel.app/',
     image: require('../assets/images/pitaka-logo.png'),
+    thumb: { src: require('../assets/images/thumbs/pitaka.webp'), width: 128, height: 128 },
     featured: true,
     status: 'Shipped',
     highlights: [
@@ -111,6 +115,7 @@ export const projects = [
     liveDemo: '#',
     website: '#',
     image: require('../assets/images/nebuladm-logo.png'),
+    thumb: { src: require('../assets/images/thumbs/nebuladm.webp'), width: 128, height: 128 },
     featured: false,
     status: 'Shipped',
     isWIP: true,
@@ -136,6 +141,7 @@ export const projects = [
     liveDemo: 'https://innsight-mauve.vercel.app/',
     website: 'https://innsight-mauve.vercel.app/',
     image: require('../assets/images/innsight.png'),
+    thumb: { src: require('../assets/images/thumbs/innsight.webp'), width: 245, height: 138 },
     featured: true,
     status: 'Shipped',
     highlights: [
@@ -158,6 +164,7 @@ export const projects = [
     liveDemo: 'https://youtube.com/shorts/c1DHCTcY41w',
     website: '#',
     image: require('../assets/images/unfriendster.png'),
+    thumb: { src: require('../assets/images/thumbs/unfriendster.webp'), width: 245, height: 138 },
     featured: false
   },
   {
@@ -174,6 +181,7 @@ export const projects = [
     liveDemo: 'https://youtu.be/GxW6s2Wpxaw',
     website: '#',
     image: require('../assets/images/emotion-detector.jpg'),
+    thumb: { src: require('../assets/images/thumbs/emotion-detector.webp'), width: 226, height: 138 },
     featured: false
   },
   {
@@ -190,6 +198,7 @@ export const projects = [
     liveDemo: 'https://youtu.be/TzjV_CaTXyI',
     website: '#',
     image: require('../assets/images/ang_pagong_at_ang_kuneho.png'),
+    thumb: { src: require('../assets/images/thumbs/ang-pagong-at-ang-kuneho.webp'), width: 183, height: 138 },
     featured: false
   },
   {
@@ -206,6 +215,7 @@ export const projects = [
     liveDemo: 'https://youtu.be/L98Uc9FQ8DU',
     website: '#',
     image: require('../assets/images/moody.png'),
+    thumb: { src: require('../assets/images/thumbs/moody.webp'), width: 255, height: 138 },
     featured: false
   },
   {
@@ -222,6 +232,7 @@ export const projects = [
     liveDemo: '#',
     website: '#',
     image: require('../assets/images/placeholder.png'),
+    thumb: { src: require('../assets/images/thumbs/placeholder.webp'), width: 108, height: 138 },
     featured: false
   },
   {
@@ -238,6 +249,7 @@ export const projects = [
     liveDemo: '#',
     website: '#',
     image: require('../assets/images/e-tala logo.jpg'),
+    thumb: { src: require('../assets/images/thumbs/e-tala.webp'), width: 184, height: 138 },
     featured: false
   },
   {
@@ -254,6 +266,7 @@ export const projects = [
     liveDemo: 'https://taskflow-pied-five.vercel.app/',
     website: 'https://taskflow-pied-five.vercel.app/',
     image: require('../assets/images/placeholder.png'),
+    thumb: { src: require('../assets/images/thumbs/placeholder.webp'), width: 108, height: 138 },
     featured: false,
     status: 'Shipped'
   }
