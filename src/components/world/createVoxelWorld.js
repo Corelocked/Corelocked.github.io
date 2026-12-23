@@ -170,8 +170,9 @@ export default function createVoxelWorld(host, callbacks, options = {}) {
   const grassLight = texturedMaterial('grassLightTop', { sheen: 0.05 });
   const grassSide = texturedMaterial('grassSide', { anchorTop: true, sheen: 0.04 });
   const dirt = texturedMaterial('dirt', { sheen: 0.02 });
-  const grassBlock = [grassSide, grassSide, grass, dirt, grassSide, grassSide];
-  const grassLightBlock = [grassSide, grassSide, grassLight, dirt, grassSide, grassSide];
+  // Multi-material blocks list [sides, top, bottom] (or [sides, caps]); see capsGeometry below.
+  const grassBlock = [grassSide, grass, dirt];
+  const grassLightBlock = [grassSide, grassLight, dirt];
   const stone = texturedMaterial('stone', { sheen: 0.2 });
   const mossyStone = texturedMaterial('mossyStone', { sheen: 0.16 });
   const cobblestone = texturedMaterial('cobblestone', { sheen: 0.18 });
@@ -181,14 +182,14 @@ export default function createVoxelWorld(host, callbacks, options = {}) {
   const wood = texturedMaterial('wood', { sheen: 0.08 });
   const timber = texturedMaterial('timber', { sheen: 0.06 });
   const logTop = texturedMaterial('logTop', { sheen: 0.05 });
-  const logBlock = [timber, timber, logTop, logTop, timber, timber];
+  const logBlock = [timber, logTop];
   const planks = texturedMaterial('planks', { sheen: 0.1 });
   const sprucePlanks = texturedMaterial('sprucePlanks', { sheen: 0.1 });
   const bookshelfSide = texturedMaterial('bookshelf', { sheen: 0.08 });
-  const bookshelfBlock = [bookshelfSide, bookshelfSide, planks, planks, bookshelfSide, bookshelfSide];
+  const bookshelfBlock = [bookshelfSide, planks];
   const craftingSide = texturedMaterial('craftingSide', { sheen: 0.08 });
   const craftingTop = texturedMaterial('craftingTop', { sheen: 0.08 });
-  const craftingBlock = [craftingSide, craftingSide, craftingTop, planks, craftingSide, craftingSide];
+  const craftingBlock = [craftingSide, craftingTop, planks];
   const cream = texturedMaterial('cream', { sheen: 0.08 });
   const roof = texturedMaterial('roof', { sheen: 0.28 });
   const roofTile = texturedMaterial('roofTile', { sheen: 0.3 });
@@ -234,7 +235,8 @@ export default function createVoxelWorld(host, callbacks, options = {}) {
   const campfireFlameMat = floraMaterial('campfireFlame', { basic: true, sway: 0 });
 
   const glowHaloTexture = createGlowHaloTexture(THREE, textures);
-  const glowHaloMaterial = new THREE.SpriteMaterial({
+  // All halos are drawn as one instanced mesh whose quads always face the camera, like sprites.
+  const glowHaloMaterial = new THREE.MeshBasicMaterial({
     map: glowHaloTexture,
     color: '#ffc978',
     transparent: true,
@@ -242,14 +244,17 @@ export default function createVoxelWorld(host, callbacks, options = {}) {
     blending: THREE.AdditiveBlending,
     depthWrite: false,
   });
+  glowHaloMaterial.onBeforeCompile = shader => {
+    shader.vertexShader = shader.vertexShader.replace('#include <project_vertex>', `
+      vec4 mvPosition = modelViewMatrix * vec4( instanceMatrix[ 3 ].xyz, 1.0 );
+      mvPosition.xy += transformed.xy * vec2( length( instanceMatrix[ 0 ].xyz ), length( instanceMatrix[ 1 ].xyz ) );
+      gl_Position = projectionMatrix * mvPosition;`);
+  };
+  glowHaloMaterial.customProgramCacheKey = () => 'glow-halo-billboard';
   materials.add(glowHaloMaterial);
 
   function addGlowHalo(x, y, z, scale = 2.2) {
-    const sprite = new THREE.Sprite(glowHaloMaterial);
-    sprite.position.set(x, y, z);
-    sprite.scale.set(scale, scale, 1);
-    scene.add(sprite);
-    glowHalos.push({ sprite, baseScale: scale });
+    glowHalos.push([x, y, z, scale]);
   }
 
   let station = null;
@@ -958,9 +963,21 @@ export default function createVoxelWorld(host, callbacks, options = {}) {
     block(x * 1.5 + 3, y + 0.8, z * 1.5 + 1, 6, 1.1, 3.5, cloudMaterial);
   });
 
+  // BoxGeometry draws each face as its own group. Reorder the faces as [+x, -x, +z, -z, +y, -y] so the four
+  // sides are one group: a multi-material block then costs 2-3 draw calls instead of 6.
+  const faceOrder = [0, 1, 4, 5, 2, 3];
+  const sideFirstIndex = faceOrder.flatMap(face => Array.from(geometry.index.array.slice(face * 6, face * 6 + 6)));
+  const capsGeometry = geometry.clone(); // groups: sides, top, bottom
+  capsGeometry.setIndex(sideFirstIndex); capsGeometry.clearGroups();
+  capsGeometry.addGroup(0, 24, 0); capsGeometry.addGroup(24, 6, 1); capsGeometry.addGroup(30, 6, 2);
+  const sidesAndCapsGeometry = geometry.clone(); // groups: sides, top + bottom
+  sidesAndCapsGeometry.setIndex(sideFirstIndex); sidesAndCapsGeometry.clearGroups();
+  sidesAndCapsGeometry.addGroup(0, 24, 0); sidesAndCapsGeometry.addGroup(24, 12, 1);
+  const blockGeometryFor = mat => !Array.isArray(mat) ? geometry : mat.length === 2 ? sidesAndCapsGeometry : capsGeometry;
+
   const dummy = new THREE.Object3D();
   batches.forEach((blocks, mat) => {
-    const mesh = new THREE.InstancedMesh(geometry, mat, blocks.length);
+    const mesh = new THREE.InstancedMesh(blockGeometryFor(mat), mat, blocks.length);
     blocks.forEach(([x, y, z, w, h, d, yaw], i) => {
       dummy.position.set(x, y, z); dummy.scale.set(w, h, d); dummy.rotation.set(0, yaw, 0); dummy.updateMatrix();
       mesh.setMatrixAt(i, dummy.matrix);
@@ -1039,6 +1056,14 @@ export default function createVoxelWorld(host, callbacks, options = {}) {
   sunDisc.scale.set(9.5, 9.5, 0.8);
   scene.add(sunDisc);
 
+  const haloMesh = new THREE.InstancedMesh(panelGeometry, glowHaloMaterial, glowHalos.length);
+  glowHalos.forEach(([x, y, z, scale], i) => {
+    dummy.position.set(x, y, z); dummy.rotation.set(0, 0, 0); dummy.scale.set(scale, scale, 1); dummy.updateMatrix();
+    haloMesh.setMatrixAt(i, dummy.matrix);
+  });
+  haloMesh.computeBoundingSphere();
+  scene.add(haloMesh);
+
   // Freeze static architecture matrices before adding live animated entities!
   scene.traverse(object => {
     if ((object.isMesh || object.isPoints) && object !== skyDome.mesh && object !== playerArm) {
@@ -1053,6 +1078,9 @@ export default function createVoxelWorld(host, callbacks, options = {}) {
   // =========================================================================
   const dynamicGroup = new THREE.Group();
   scene.add(dynamicGroup);
+  // With the roots frozen, only objects that move (matrixAutoUpdate or an explicit updateMatrix) recompute matrices.
+  scene.matrixAutoUpdate = false; scene.updateMatrix();
+  dynamicGroup.matrixAutoUpdate = false; dynamicGroup.updateMatrix();
 
   const campfireFlameMesh = new THREE.Mesh(crossGeometry, campfireFlameMat);
   campfireFlameMesh.position.set(campX, 0.24, campZ);
@@ -1064,15 +1092,17 @@ export default function createVoxelWorld(host, callbacks, options = {}) {
   dynamicGroup.add(campfireLight);
 
   const smokeMaterial = flatMaterial('#dcd8d0', { basic: true, transparent: true, opacity: 0.34 });
+  smokeMaterial.depthWrite = false; // puffs share one draw call, so they must not depth-reject each other
   const smokePuffs = [
     ...Array.from({ length: 6 }, (_, i) => ({ x: campX, y: 0.78, z: campZ, phase: i / 6, height: 2.8 })),
     ...chimneySmokes.flatMap(ch => Array.from({ length: 4 }, (_, i) => ({ x: ch.x, y: ch.y, z: ch.z, phase: i / 4, height: 2.6 }))),
-  ].map(cfg => {
-    const puff = new THREE.Mesh(geometry, smokeMaterial);
-    puff.userData = cfg;
-    dynamicGroup.add(puff);
-    return puff;
-  });
+  ];
+  const smokeMesh = new THREE.InstancedMesh(geometry, smokeMaterial, smokePuffs.length);
+  smokeMesh.frustumCulled = false;
+  dynamicGroup.add(smokeMesh);
+  // Reused every frame by the instanced smoke and bees.
+  const tmpMatrix = new THREE.Matrix4(), tmpPosition = new THREE.Vector3(), tmpScale = new THREE.Vector3();
+  const identityQuaternion = new THREE.Quaternion(), yAxis = new THREE.Vector3(0, 1, 0);
 
   // Corelocked & kmbap seated together side-by-side on the campfire log bench!
   const corelockedRig = createCharacterRig(charGeoSet, skinMaterial(corelockedSkin, '#ffffff', { castsShadow: true }));
@@ -1155,29 +1185,23 @@ export default function createVoxelWorld(host, callbacks, options = {}) {
   const beeBodyMat = flatMaterial('#f3c42e');
   const beeStripeMat = flatMaterial('#362516');
   const beeWingMat = flatMaterial('#eef7ff', { basic: true, transparent: true, opacity: 0.72 });
+  beeWingMat.depthWrite = false; // wings share one draw call
   const beeMeadowAnchors = [[-4.8, 13.5], [4.9, 13.2], [-13.2, -1.5], [11.2, -1.2], [-20.5, 8.5]];
-  const bees = beeMeadowAnchors.map(([bx, bz], idx) => {
-    const group = new THREE.Group();
-    const body = new THREE.Mesh(geometry, beeBodyMat);
-    body.scale.set(0.28, 0.24, 0.38);
-    group.add(body);
-    [-0.06, 0.08].forEach(sz => {
-      const stripe = new THREE.Mesh(geometry, beeStripeMat);
-      stripe.position.set(0, 0.002, sz);
-      stripe.scale.set(0.29, 0.25, 0.065);
-      group.add(stripe);
-    });
-    const leftWing = new THREE.Mesh(geometry, beeWingMat);
-    leftWing.position.set(-0.14, 0.14, -0.02);
-    leftWing.scale.set(0.18, 0.02, 0.14);
-    const rightWing = new THREE.Mesh(geometry, beeWingMat);
-    rightWing.position.set(0.14, 0.14, -0.02);
-    rightWing.scale.set(0.18, 0.02, 0.14);
-    group.add(leftWing, rightWing);
-    group.position.set(bx, 1.05, bz);
-    dynamicGroup.add(group);
-    return { group, leftWing, rightWing, cx: bx, cz: bz, phase: idx * 1.7 + random() * 2, radius: 1.4 + random() * 1.3 };
-  });
+  const bees = beeMeadowAnchors.map(([bx, bz], idx) => ({
+    position: new THREE.Vector3(bx, 1.05, bz), yaw: 0, cx: bx, cz: bz, phase: idx * 1.7 + random() * 2, radius: 1.4 + random() * 1.3,
+  }));
+  // Every bee part is an instance; part matrices are relative to the bee.
+  const beePart = (x, y, z, sx, sy, sz) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion(), new THREE.Vector3(sx, sy, sz));
+  const beeBodyLocal = beePart(0, 0, 0, 0.28, 0.24, 0.38);
+  const beeStripeLocals = [-0.06, 0.08].map(sz => beePart(0, 0.002, sz, 0.29, 0.25, 0.065));
+  const beeWingOffsets = [new THREE.Vector3(-0.14, 0.14, -0.02), new THREE.Vector3(0.14, 0.14, -0.02)];
+  const beeWingScale = new THREE.Vector3(0.18, 0.02, 0.14), zAxis = new THREE.Vector3(0, 0, 1);
+  const beeBodies = new THREE.InstancedMesh(geometry, beeBodyMat, bees.length);
+  const beeStripes = new THREE.InstancedMesh(geometry, beeStripeMat, bees.length * 2);
+  const beeWings = new THREE.InstancedMesh(geometry, beeWingMat, bees.length * 2);
+  const beeMeshes = [beeBodies, beeStripes, beeWings];
+  beeMeshes.forEach(mesh => { mesh.frustumCulled = false; dynamicGroup.add(mesh); });
+  const beeWorld = new THREE.Matrix4(), beeQuaternion = new THREE.Quaternion(), wingQuaternion = new THREE.Quaternion(), wingLocal = new THREE.Matrix4();
 
   // Drifting Cherry Blossom Petals & Cozy Night Fireflies
   const petalCount = 55;
@@ -1289,17 +1313,17 @@ export default function createVoxelWorld(host, callbacks, options = {}) {
     const flicker = 0.88 + Math.sin(elapsed * 11.3) * 0.08 + Math.cos(elapsed * 17.7) * 0.06;
     campfireFlameMesh.scale.set(0.84 * flicker, 0.92 + Math.sin(elapsed * 13.0) * 0.1, 0.84 * flicker);
     campfireLight.intensity = (2.6 + (1 - currentDaylight) * 4.8) * flicker;
-    smokePuffs.forEach(puff => {
-      const cfg = puff.userData;
+    smokePuffs.forEach((cfg, i) => {
       const p = (cfg.phase + elapsed * 0.22) % 1;
-      puff.position.set(
+      tmpPosition.set(
         cfg.x + Math.sin(elapsed * 1.2 + p * 5.0) * 0.22 * p,
         cfg.y + p * cfg.height,
         cfg.z + Math.cos(elapsed * 1.0 + p * 4.5) * 0.18 * p
       );
       const s = 0.18 + p * 0.34;
-      puff.scale.set(s, s * 0.85, s);
+      smokeMesh.setMatrixAt(i, tmpMatrix.compose(tmpPosition, identityQuaternion, tmpScale.set(s, s * 0.85, s)));
     });
+    smokeMesh.instanceMatrix.needsUpdate = true;
 
     updateCampfireDate(elapsed);
 
@@ -1314,20 +1338,27 @@ export default function createVoxelWorld(host, callbacks, options = {}) {
     });
 
     const beeVisible = currentDaylight > 0.25;
-    bees.forEach(bee => {
-      bee.group.visible = beeVisible;
-      if (!beeVisible) return;
-      const t = elapsed * 0.85 + bee.phase;
-      const nx = bee.cx + Math.cos(t) * bee.radius;
-      const nz = bee.cz + Math.sin(t * 1.3) * bee.radius;
-      const dx = nx - bee.group.position.x;
-      const dz = nz - bee.group.position.z;
-      bee.group.position.set(nx, 0.95 + Math.sin(elapsed * 3.4 + bee.phase) * 0.18, nz);
-      if (Math.abs(dx) + Math.abs(dz) > 0.0001) bee.group.rotation.y = Math.atan2(dx, dz);
-      const flap = Math.sin(elapsed * 28 + bee.phase) * 0.45;
-      bee.leftWing.rotation.z = flap;
-      bee.rightWing.rotation.z = -flap;
-    });
+    beeMeshes.forEach(mesh => { mesh.visible = beeVisible; });
+    if (beeVisible) {
+      bees.forEach((bee, i) => {
+        const t = elapsed * 0.85 + bee.phase;
+        const nx = bee.cx + Math.cos(t) * bee.radius;
+        const nz = bee.cz + Math.sin(t * 1.3) * bee.radius;
+        const dx = nx - bee.position.x;
+        const dz = nz - bee.position.z;
+        bee.position.set(nx, 0.95 + Math.sin(elapsed * 3.4 + bee.phase) * 0.18, nz);
+        if (Math.abs(dx) + Math.abs(dz) > 0.0001) bee.yaw = Math.atan2(dx, dz);
+        beeWorld.compose(bee.position, beeQuaternion.setFromAxisAngle(yAxis, bee.yaw), tmpScale.set(1, 1, 1));
+        beeBodies.setMatrixAt(i, tmpMatrix.multiplyMatrices(beeWorld, beeBodyLocal));
+        beeStripeLocals.forEach((local, k) => beeStripes.setMatrixAt(i * 2 + k, tmpMatrix.multiplyMatrices(beeWorld, local)));
+        const flap = Math.sin(elapsed * 28 + bee.phase) * 0.45;
+        beeWingOffsets.forEach((offset, k) => {
+          wingLocal.compose(offset, wingQuaternion.setFromAxisAngle(zAxis, k === 0 ? flap : -flap), beeWingScale);
+          beeWings.setMatrixAt(i * 2 + k, tmpMatrix.multiplyMatrices(beeWorld, wingLocal));
+        });
+      });
+      beeMeshes.forEach(mesh => { mesh.instanceMatrix.needsUpdate = true; });
+    }
 
     const pArr = petalGeometry.attributes.position.array;
     for (let i = 0; i < petalCount; i++) {
@@ -1614,8 +1645,8 @@ export default function createVoxelWorld(host, callbacks, options = {}) {
     // No shadow pass needed: the sun and shadow camera never move, and depth does not depend on color.
   }
 
-  updateCampfireDate(0);
   applyLighting(options.daylight ?? 1);
+  updateWorldSimulation(0); // place instanced smoke and bees (also the final pose when motion is reduced)
   const yieldTask = () => new Promise(resolve => setTimeout(resolve, 0));
   // Compiling ~20 shader programs synchronously froze the page for seconds. Compile them in parallel
   // (KHR_parallel_shader_compile), upload textures in short slices, and only then draw the first frame.
@@ -1691,7 +1722,7 @@ export default function createVoxelWorld(host, callbacks, options = {}) {
       canvas.removeEventListener('click', click); canvas.removeEventListener('webglcontextlost', contextLost);
       scene.traverse(object => { if (object.isInstancedMesh) object.dispose(); });
       pendingImages.forEach(picture => { picture.onload = null; picture.onerror = null; picture.src = ''; }); pendingImages.clear();
-      geometry.dispose(); panelGeometry.dispose(); groundGeometry.dispose(); crossGeometry.dispose(); flatOverlayGeometry.dispose();
+      geometry.dispose(); capsGeometry.dispose(); sidesAndCapsGeometry.dispose(); panelGeometry.dispose(); groundGeometry.dispose(); crossGeometry.dispose(); flatOverlayGeometry.dispose();
       blobShadowGeo.dispose(); skyDome.geometry.dispose(); starGeometry.dispose(); petalGeometry.dispose(); fireflyGeometry.dispose();
       charGeoSet.dispose(); armGeometry.dispose(); catGeoSet.dispose(); dogGeoSet.dispose();
       materials.forEach(mat => mat.dispose()); textures.forEach(texture => texture.dispose());
