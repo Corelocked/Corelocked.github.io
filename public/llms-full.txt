@@ -22,7 +22,7 @@
 - Mobile: Kotlin, Flutter, Expo, NativeWind, and EAS.
 - CMS and commerce: Shopify, Liquid, PageFly, WordPress, Elementor, and PHP.
 - Analytics and notebooks: Power BI and Jupyter Notebook.
-- Desktop and systems experience: Rust, egui, reqwest, librqbit, and browser-extension integration.
+- Desktop and systems experience: Rust, wgpu, egui, Android NDK, WGSL, reqwest, librqbit, and browser-extension integration.
 
 ## Experience
 
@@ -42,6 +42,16 @@
 - Simplilearn — Power BI Professional covering data modeling, DAX, and interactive reporting.
 
 ## Detailed projects
+
+### iCreate
+
+- Type: Cross-platform digital painting application (Windows desktop and Android tablets).
+- Year: 2026.
+- Summary: Native GPU-accelerated digital painting app built from scratch in Rust with a sparse tiled canvas, custom brush engine, 128-layer compositing, artwork gallery, ibis Paint brush/QR import, and a dedicated touch-first Android tablet interface.
+- Highlights: Display-rate pan/zoom/rotate, compressed copy-on-write undo, pressure and tilt brushes with image tips, 17 blend modes with clipping and alpha lock, background autosave, and right/left-handed tablet layouts with palm rejection.
+- Technologies: Rust, wgpu, egui, Android NDK, and WGSL.
+- Roles: Product Designer, Graphics Developer, Systems Developer, and Mobile Developer.
+- Case study: https://corelocked.github.io/projects/icreate/info
 
 ### Uni Launcher
 

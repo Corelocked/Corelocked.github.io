@@ -32,9 +32,11 @@ test('visitors can reach projects directly from the portfolio menu without enter
   expect(await screen.findByRole('heading', { level:1, name: /my work/i })).toBeInTheDocument();
   expect(screen.getByRole('heading', { name: /pitaka/i })).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: /featured/i }));
+  expect(screen.getByRole('heading', { name: /icreate/i })).toBeInTheDocument();
   expect(screen.getByRole('heading', { name: /uni launcher/i })).toBeInTheDocument();
   expect(screen.queryByRole('heading', { name: /nebuladm/i })).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Mobile App' }));
+  expect(screen.getByRole('heading', { name: /icreate/i })).toBeInTheDocument();
   expect(screen.queryByRole('heading', { name: /uni launcher/i })).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Desktop App' }));
   fireEvent.click(screen.getByRole('link', { name: /uni launcher/i }));
@@ -43,8 +45,8 @@ test('visitors can reach projects directly from the portfolio menu without enter
 });
 
 test('project field notes retain the route slug', async () => {
-  render(<MemoryRouter initialEntries={['/projects/pitaka/info']} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}><AppContent /></MemoryRouter>);
-  expect(await screen.findByRole('heading', { level: 1, name: 'Pitaka' })).toBeInTheDocument();
+  render(<MemoryRouter initialEntries={['/projects/icreate/info']} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}><AppContent /></MemoryRouter>);
+  expect(await screen.findByRole('heading', { level: 1, name: 'iCreate' })).toBeInTheDocument();
 });
 
 test('inventory switches lighting and chat accepts portfolio questions', async () => {

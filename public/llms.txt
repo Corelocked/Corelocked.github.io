@@ -22,6 +22,7 @@
 
 ## Selected projects
 
+- [iCreate](https://corelocked.github.io/projects/icreate/info): GPU-accelerated digital painting app for Windows and Android tablets with a tiled canvas, custom brush engine, 128 layers, artwork gallery, and ibis Paint brush/QR imports. Built with Rust, wgpu, egui, Android NDK, and WGSL.
 - [Uni Launcher](https://corelocked.github.io/projects/uni-launcher/info): Unified Windows PC game library with automatic discovery, playtime tracking, and save backups. Built with Rust, Tauri 2, SolidJS, TypeScript, and SQLite.
 - [Lakbay](https://corelocked.github.io/projects/lakbay/info): Scenic travel mobile app using Kotlin, Python, and Firebase.
 - [BlogShark](https://corelocked.github.io/projects/blogshark/info): Full-stack blogging platform built with Laravel, SQLite, JavaScript, and CSS.
