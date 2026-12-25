@@ -6,8 +6,8 @@ export const projects = [
     year: '2026',
     eyebrow: 'Digital Painting App',
     tagline: 'A GPU-accelerated digital painting app built in Rust for Windows and Android tablets.',
-    description: 'iCreate is a native digital painting app built from scratch in Rust with wgpu and egui. It pairs a sparse tiled GPU canvas and custom brush engine with up to 128 layers, a game-launcher-style artwork gallery, ibis Paint brush and QR imports, and a touch-first interface designed for Android tablets.',
-    impact: 'Engineered a cross-platform rendering engine and separate desktop and tablet interfaces that keep drawing responsive at display rate on both Windows and Android.',
+    description: 'iCreate is a native digital painting app built from scratch in Rust with wgpu and egui. It combines a sparse tiled GPU canvas, dual and wet-mixing brushes, a built-in brush maker, layer folders and masks, selections, liquify, distort, gradients, drawing guides, symmetry, editable text layers, timelapse video recording, Photoshop (.psd/.abr), Procreate, and ibis Paint imports, and a dedicated touch-first interface for Android tablets.',
+    impact: 'Engineered a cross-platform graphics engine and separate desktop and tablet interfaces that keep painting, live effects, and compositing smooth at display rate on both Windows and Android.',
     technologies: ['Rust', 'wgpu', 'egui', 'Android NDK', 'WGSL'],
     category: ['Desktop App', 'Mobile App'],
     roles: ['Product Design', 'Graphics', 'Systems', 'Mobile'],
@@ -15,10 +15,11 @@ export const projects = [
     thumb: { src: require('../assets/images/thumbs/icreate.webp'), width: 138, height: 138 },
     featured: true,
     highlights: [
-      'Sparse tiled wgpu canvas with display-rate pan, zoom, rotate, and compressed copy-on-write undo',
-      'Custom brush engine with pressure, tilt, image tips, taper, scatter, and ibis Paint QR and backup import',
-      'Up to 128 layers with 17 blend modes, clipping masks, alpha lock, and background zip autosave',
-      'Dedicated Android tablet interface with left- and right-handed layouts, thumb scrubbing, and palm rejection'
+      'Sparse tiled wgpu canvas with display-rate pan, zoom, rotate, crop/resize, and compressed copy-on-write undo',
+      'Custom brush engine with dual brushes, wet colour mixing, stabilizer, smudge, blur, liquify, brush maker, and Photoshop (.abr), Procreate, and ibis Paint imports',
+      'Up to 128 layers with folders, non-destructive masks, 26 blend modes, clipping, live colour adjustments, and Photoshop (.psd) import/export',
+      'Selections, distort/perspective transforms, gradients, drawing guides, symmetry, editable text with font import, reference window, and timelapse video export',
+      'Dedicated Android tablet interface with left- and right-handed layouts, thumb scrubbing, palm rejection, and cross-app copy/paste'
     ]
   },
   {

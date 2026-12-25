@@ -47,8 +47,8 @@
 
 - Type: Cross-platform digital painting application (Windows desktop and Android tablets).
 - Year: 2026.
-- Summary: Native GPU-accelerated digital painting app built from scratch in Rust with a sparse tiled canvas, custom brush engine, 128-layer compositing, artwork gallery, ibis Paint brush/QR import, and a dedicated touch-first Android tablet interface.
-- Highlights: Display-rate pan/zoom/rotate, compressed copy-on-write undo, pressure and tilt brushes with image tips, 17 blend modes with clipping and alpha lock, background autosave, and right/left-handed tablet layouts with palm rejection.
+- Summary: Native GPU-accelerated digital painting app built from scratch in Rust with a sparse tiled canvas, dual and wet-mixing brushes, brush maker, layer folders and non-destructive masks, Photoshop (.psd/.abr), Procreate, and ibis Paint imports, selections, liquify, distort, gradients, drawing guides, symmetry, editable text layers, timelapse video recording, and a dedicated touch-first Android tablet interface.
+- Highlights: Display-rate pan/zoom/rotate, compressed copy-on-write undo, dual/wet brushes with stabilizer and image tips, 128 layers with folders, masks, clipping, and live colour adjustments, PSD import/export, editable text with font browser/import, reference window, cross-app copy/paste, and right/left-handed tablet layouts with palm rejection.
 - Technologies: Rust, wgpu, egui, Android NDK, and WGSL.
 - Roles: Product Designer, Graphics Developer, Systems Developer, and Mobile Developer.
 - Case study: https://corelocked.github.io/projects/icreate/info
