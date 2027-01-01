@@ -6138,7 +6138,7 @@
   },
   "2025": {
     "Corelocked": {
-      "totalContributions": 119,
+      "totalContributions": 118,
       "weeks": [
         {
           "contributionDays": [
@@ -7142,7 +7142,7 @@
         {
           "contributionDays": [
             {
-              "contributionCount": 6,
+              "contributionCount": 5,
               "date": "2025-06-29",
               "weekday": 0
             },
@@ -10226,17 +10226,17 @@
   },
   "2027": {
     "Corelocked": {
-      "totalContributions": 2,
+      "totalContributions": 7,
       "weeks": [
         {
           "contributionDays": [
             {
-              "contributionCount": 2,
+              "contributionCount": 5,
               "date": "2027-01-01",
               "weekday": 5
             },
             {
-              "contributionCount": 0,
+              "contributionCount": 2,
               "date": "2027-01-02",
               "weekday": 6
             }
