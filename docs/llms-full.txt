@@ -52,17 +52,29 @@
 - Technologies: Rust, wgpu, egui, Android NDK, and WGSL.
 - Roles: Product Designer, Graphics Developer, Systems Developer, and Mobile Developer.
 - Case study: https://corelocked.github.io/projects/icreate/info
+- Source and Windows/Android downloads: https://github.com/Corelocked/I-CREATE
 
 ### Uni Launcher
 
 - Type: Windows desktop game launcher.
 - Year: 2026.
-- Summary: Unifies PC games from Steam, Epic Games, Riot Games, Xbox, Minecraft, CurseForge, and Polyfrost OneClient in one library.
-- Highlights: Automatic game discovery, duplicate grouping, playtime tracking, Discord Rich Presence, save backups, and free-game alerts.
+- Summary: Unifies PC games across Steam, Epic Games, GOG, EA app, Ubisoft Connect, Battle.net, HoYoPlay, Riot Games, Xbox, Minecraft, and other launchers in one library.
+- Highlights: Automatic game discovery, duplicate grouping, playtime tracking, Discord Rich Presence, save backups, free-game alerts, controller-friendly Big Picture mode, and library migration.
 - Technologies: Rust, Tauri 2, SolidJS, TypeScript, and SQLite.
 - Roles: Product Designer, Desktop Developer, and Systems Developer.
 - Case study: https://corelocked.github.io/projects/uni-launcher/info
 - Source: https://github.com/Corelocked/UNI-LAUNCHER
+
+### Smooth (Unofficial Fork)
+
+- Type: Open-source Windows 11 shell contribution.
+- Year: 2027.
+- Summary: An unofficial fork of Smooth 0.7.1 by fursonek.
+- Contribution: BatteryHub driver integration, optional battery rings with charging indicators, WinRust file search and settings integration, and optional Antigravity usage-limit reporting.
+- Technologies: Rust, Win32, and Windows APIs.
+- Case study: https://corelocked.github.io/projects/smooth-fork/info
+- Fork: https://github.com/Corelocked/smooth
+- Original project: https://github.com/fursonek/smooth
 
 ### Lakbay
 
@@ -86,7 +98,7 @@
 - Case study: https://corelocked.github.io/projects/blogshark/info
 - Product: https://blogshark.vercel.app/
 - Demo: https://youtu.be/T-8okZkfd_0
-- Source: https://github.com/Corelocked/dywebFinals.git
+- Source: https://github.com/Corelocked/Blogshark
 
 ### Pitaka
 
@@ -98,7 +110,7 @@
 - Roles: Frontend Developer, Integration Developer, and DevOps.
 - Case study: https://corelocked.github.io/projects/pitaka/info
 - Product: https://pitaka-sigma.vercel.app/
-- Source: https://github.com/Corelocked/budget-book.git
+- Source: https://github.com/Corelocked/Pitaka
 
 ### NebulaDM
 
@@ -121,14 +133,14 @@
 - Roles: Technical Lead and Backend Developer.
 - Case study: https://corelocked.github.io/projects/innsight/info
 - Product: https://innsight-mauve.vercel.app/
-- Source: https://github.com/Corelocked/react-voice-enabled-ordering-system.git
+- Source: https://github.com/Corelocked/Innsight
 
 ### TaskFlow
 
 - Type: Productivity web application.
 - Year: 2026.
 - Summary: Helps users organize tasks, track progress, and manage day-to-day workflow.
-- Technologies: React, JavaScript, and CSS.
+- Technologies: React, TypeScript, Vite, Firebase, and CSS.
 - Roles: Frontend Developer and Product Designer.
 - Case study: https://corelocked.github.io/projects/taskflow/info
 - Product: https://taskflow-pied-five.vercel.app/

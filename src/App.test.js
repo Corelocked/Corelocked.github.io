@@ -34,6 +34,7 @@ test('visitors can reach projects directly from the portfolio menu without enter
   fireEvent.click(screen.getByRole('button', { name: /featured/i }));
   expect(screen.getByRole('heading', { name: /icreate/i })).toBeInTheDocument();
   expect(screen.getByRole('heading', { name: /uni launcher/i })).toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: /smooth \(unofficial fork\)/i })).toBeInTheDocument();
   expect(screen.queryByRole('heading', { name: /nebuladm/i })).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Mobile App' }));
   expect(screen.getByRole('heading', { name: /icreate/i })).toBeInTheDocument();
@@ -47,6 +48,13 @@ test('visitors can reach projects directly from the portfolio menu without enter
 test('project field notes retain the route slug', async () => {
   render(<MemoryRouter initialEntries={['/projects/icreate/info']} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}><AppContent /></MemoryRouter>);
   expect(await screen.findByRole('heading', { level: 1, name: 'iCreate' })).toBeInTheDocument();
+});
+
+test('Smooth contribution has its own case study and credits upstream', async () => {
+  render(<MemoryRouter initialEntries={['/projects/smooth-fork/info']} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}><AppContent /></MemoryRouter>);
+  expect(await screen.findByRole('heading', { level: 1, name: 'Smooth (Unofficial Fork)' })).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: 'View Code' })).toHaveAttribute('href', 'https://github.com/Corelocked/smooth');
+  expect(screen.getByRole('link', { name: 'Original Project' })).toHaveAttribute('href', 'https://github.com/fursonek/smooth');
 });
 
 test('inventory switches lighting and chat accepts portfolio questions', async () => {

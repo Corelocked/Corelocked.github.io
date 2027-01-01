@@ -54,6 +54,11 @@ export default function ProjectPage() {
                   View Code
                 </a>
               )}
+              {project.upstreamLink && (
+                <a href={project.upstreamLink} target="_blank" rel="noopener noreferrer" className="project-page-action subtle">
+                  Original Project
+                </a>
+              )}
               <Link to="/projects" className="project-page-action subtle">
                 Back to Projects
               </Link>

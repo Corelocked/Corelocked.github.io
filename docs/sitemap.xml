@@ -26,6 +26,11 @@
     <priority>0.8</priority>
   </url>
   <url>
+    <loc>https://corelocked.github.io/projects/smooth-fork/info</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
     <loc>https://corelocked.github.io/projects/lakbay/info</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>

@@ -307,7 +307,8 @@ export default function SeoManager() {
                 project.category?.includes('Mobile App') && 'Android',
                 project.category?.includes('Desktop App') && 'Windows'
               ].filter(Boolean).join(', ') || 'Platform independent',
-              creator: { '@id': PERSON_ID },
+              creator: project.upstreamAuthor ? { '@type': 'Person', name: project.upstreamAuthor, url: project.upstreamLink } : { '@id': PERSON_ID },
+              ...(project.upstreamAuthor ? { contributor: { '@id': PERSON_ID }, isBasedOn: project.upstreamLink } : {}),
               mainEntityOfPage: projectInfoUrl,
               url: projectInfoUrl,
               image,
@@ -324,7 +325,8 @@ export default function SeoManager() {
               description,
               codeRepository: project.githubLink,
               programmingLanguage: project.technologies?.filter((technology) => PROGRAMMING_LANGUAGES.includes(technology)),
-              creator: { '@id': PERSON_ID },
+              creator: project.upstreamAuthor ? { '@type': 'Person', name: project.upstreamAuthor, url: project.upstreamLink } : { '@id': PERSON_ID },
+              ...(project.upstreamAuthor ? { contributor: { '@id': PERSON_ID }, isBasedOn: project.upstreamLink } : {}),
               isPartOf: { '@id': `${projectInfoUrl}#software` }
             }
           ].filter(Boolean);
