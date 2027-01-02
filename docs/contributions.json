@@ -10226,7 +10226,7 @@
   },
   "2027": {
     "Corelocked": {
-      "totalContributions": 12,
+      "totalContributions": 17,
       "weeks": [
         {
           "contributionDays": [
@@ -10236,7 +10236,7 @@
               "weekday": 5
             },
             {
-              "contributionCount": 6,
+              "contributionCount": 11,
               "date": "2027-01-02",
               "weekday": 6
             }
