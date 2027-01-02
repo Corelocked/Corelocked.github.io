@@ -30,8 +30,8 @@ export const projects = [
     year: '2026',
     eyebrow: 'Windows Game Launcher',
     tagline: 'One Windows library for finding and launching your PC games across stores.',
-    description: 'Uni Launcher automatically discovers installed games from Steam, Epic Games, Riot Games, Xbox, Minecraft, CurseForge, and Polyfrost OneClient. It now covers major PC stores and additional launchers including GOG, EA app, Ubisoft Connect, Battle.net, HoYoPlay and more. Game artwork, collections, playtime, save backups, and controller-friendly browsing share one desktop app.',
-    impact: 'Built a native Windows app that groups copies of the same game across stores and keeps the library current as games are installed or removed.',
+    description: 'Uni Launcher finds installed games from more than 20 launchers, including Steam, Epic Games, GOG, EA app, Ubisoft Connect, Battle.net, Amazon Games, HoYoPlay, Riot Games, Xbox, itch.io, and Minecraft launchers, and keeps them in one native library. Artwork, collections, playtime, save backups, free-game alerts, and controller-friendly browsing share one app. Version 0.4 adds an optional Windows 11 taskbar and Start menu, based on my fork of Smooth.',
+    impact: 'Built and released a native Windows app that groups copies of the same game across stores, keeps the library current as games are installed or removed, and updates itself through signed releases.',
     technologies: ['Rust', 'Tauri 2', 'SolidJS', 'TypeScript', 'SQLite'],
     category: ['Desktop App'],
     roles: ['Product Design', 'Desktop', 'Systems'],
@@ -40,11 +40,36 @@ export const projects = [
     thumb: { src: require('../assets/images/thumbs/uni-launcher.webp'), width: 138, height: 138 },
     featured: true,
     highlights: [
-      'Automatically discovers installed games and watches for library changes',
-      'Groups duplicate games and lets players choose which launcher to use',
-      'Tracks playtime and supports Discord Rich Presence',
-      'Backs up game saves and alerts players when games are free to keep',
-      'Controller-friendly Big Picture mode, library migration, storage and download monitoring'
+      'Automatically discovers installed games from more than 20 launchers and watches for library changes',
+      'Groups duplicate games and lets players choose which copy to launch, or start supported games without the store launcher',
+      'Updates Honkai: Star Rail and Genshin Impact in the app, with pause, resume, and file verification',
+      'Tracks playtime, supports Discord Rich Presence, and backs up game saves with optional end-to-end encryption',
+      'Controller-friendly Big Picture mode, custom themes, library migration, and storage and download monitoring',
+      'Optional Windows 11 taskbar and Start menu, installed and switched on or off from the launcher'
+    ]
+  },
+  {
+    id: 22,
+    title: 'Uni Player',
+    slug: 'uni-player',
+    year: '2027',
+    eyebrow: 'Windows Media Player',
+    tagline: 'One Windows library and player for your videos, photos, movies, and series.',
+    description: 'Uni Player brings photos, videos, screenshots, movies, and series together in one Windows app. It adds artwork and details, remembers where you stopped, groups franchises into collections, and plays everything with a built-in libVLC engine, so VLC does not need to be installed. Media files are only read, never moved, renamed, or changed.',
+    impact: 'Built and released a native Windows app that combines a personal media library with a full-featured player behind one interface.',
+    technologies: ['Rust', 'Tauri 2', 'SolidJS', 'TypeScript', 'libVLC'],
+    category: ['Desktop App'],
+    roles: ['Product Design', 'Desktop', 'Systems'],
+    githubLink: 'https://github.com/Corelocked/UNI-PLAYER',
+    image: require('../assets/images/uni-player.png'),
+    thumb: { src: require('../assets/images/thumbs/uni-player.webp'), width: 138, height: 138 },
+    featured: true,
+    highlights: [
+      'One library for photos, screenshots, clips, movies, and series, with continue watching and next episode',
+      'Franchise collections sorted by release or in-story timeline, with missing titles and episodes shown',
+      'Automatic artwork and details from public movie and series databases, or your own images',
+      'Automatic subtitles in your language, with an online search when a film or episode has none',
+      'Player controls for tracks, delays, speed, A-B loop, frame step, crop, picture, equalizer, and audio device'
     ]
   },
   {
@@ -54,8 +79,8 @@ export const projects = [
     year: '2027',
     eyebrow: 'Open-Source Windows Shell Contribution',
     tagline: 'My extensions to Smooth, a native Rust shell for Windows 11.',
-    description: 'An unofficial fork of Smooth by fursonek, extended with wireless-device battery reporting using BatteryHub drivers, an optional battery island with charging indicators, WinRust search and settings integration, and Antigravity usage-limit reporting. Smooth itself remains the original upstream project.',
-    impact: 'Extended an existing native Windows shell with hardware telemetry and optional integrations, and published a clearly attributed fork.',
+    description: 'An unofficial fork of Smooth by fursonek, a native Rust replacement for the Windows 11 taskbar and Start menu. My version adds battery levels for wireless devices, a download manager with torrent support, floating videos, Discord call and Spotify controls, Windows settings pages, borderless and scaled game windows, and WinRust and Antigravity integrations. It also ships as the optional taskbar of Uni Launcher. Smooth itself remains the original upstream project.',
+    impact: 'Extended an existing native Windows shell with hardware telemetry, downloads, media, and system controls, and published a clearly attributed fork with its own releases and updates.',
     technologies: ['Rust', 'Win32', 'Windows APIs'],
     category: ['Desktop App'],
     roles: ['Open-Source Contributor', 'Systems'],
@@ -66,11 +91,12 @@ export const projects = [
     thumb: { src: require('../assets/images/thumbs/smooth-fork.webp'), width: 263, height: 138 },
     featured: true,
     highlights: [
-      'BatteryHub driver integration for supported wireless devices with dedicated receivers',
-      'Optional battery island with percentage rings and charging indicators',
-      'Opt-in WinRust file search and settings integration (WinRust installed separately)',
-      'Opt-in Antigravity usage-limit integration',
-      'Unofficial fork based on Smooth 0.7.1 by fursonek; upstream and third-party projects retain their respective authorship'
+      'Battery rings and charging indicators for supported wireless devices, using BatteryHub drivers',
+      'Multi-part downloads and torrents that continue after the browser closes',
+      'Floating videos, Discord call status, and Spotify playback from the bar (Spotify Premium required)',
+      'Settings pages for display, sound, network, storage, security, and app updates, plus borderless and scaled game windows',
+      'Optional WinRust search and settings integration and Antigravity usage limits',
+      'Unofficial fork based on Smooth 0.7.2 by fursonek; upstream and third-party projects retain their respective authorship'
     ]
   },
   {

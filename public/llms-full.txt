@@ -58,19 +58,30 @@
 
 - Type: Windows desktop game launcher.
 - Year: 2026.
-- Summary: Unifies PC games across Steam, Epic Games, GOG, EA app, Ubisoft Connect, Battle.net, HoYoPlay, Riot Games, Xbox, Minecraft, and other launchers in one library.
-- Highlights: Automatic game discovery, duplicate grouping, playtime tracking, Discord Rich Presence, save backups, free-game alerts, controller-friendly Big Picture mode, and library migration.
+- Summary: Unifies PC games from more than 20 launchers, including Steam, Epic Games, GOG, EA app, Ubisoft Connect, Battle.net, Amazon Games, HoYoPlay, Riot Games, Xbox, itch.io, and Minecraft launchers, in one library.
+- Highlights: Automatic game discovery, duplicate grouping, direct launching for supported store games, in-app updates for Honkai: Star Rail and Genshin Impact, playtime tracking, Discord Rich Presence, save backups with optional encryption, free-game alerts, themes, controller-friendly Big Picture mode, library migration, and an optional Windows 11 taskbar based on the Smooth fork.
 - Technologies: Rust, Tauri 2, SolidJS, TypeScript, and SQLite.
 - Roles: Product Designer, Desktop Developer, and Systems Developer.
 - Case study: https://corelocked.github.io/projects/uni-launcher/info
 - Source: https://github.com/Corelocked/UNI-LAUNCHER
 
+### Uni Player
+
+- Type: Windows desktop media library and player.
+- Year: 2027.
+- Summary: Brings photos, videos, screenshots, movies, and series together in one Windows app with a built-in libVLC playback engine. Media files are only read, never changed.
+- Highlights: Continue watching, next episode, automatic artwork and details, franchise collections by release or in-story timeline, missing titles and episodes, automatic and online subtitles, and detailed playback, picture, and audio controls.
+- Technologies: Rust, Tauri 2, SolidJS, TypeScript, and libVLC.
+- Roles: Product Designer, Desktop Developer, and Systems Developer.
+- Case study: https://corelocked.github.io/projects/uni-player/info
+- Source and Windows download: https://github.com/Corelocked/UNI-PLAYER
+
 ### Smooth (Unofficial Fork)
 
 - Type: Open-source Windows 11 shell contribution.
 - Year: 2027.
-- Summary: An unofficial fork of Smooth 0.7.1 by fursonek.
-- Contribution: BatteryHub driver integration, optional battery rings with charging indicators, WinRust file search and settings integration, and optional Antigravity usage-limit reporting.
+- Summary: An unofficial fork of Smooth 0.7.2 by fursonek, a native Rust taskbar and Start menu replacement. It also ships as the optional taskbar of Uni Launcher.
+- Contribution: Wireless-device battery levels through BatteryHub drivers, downloads and torrents, floating videos, Discord call status, Spotify playback, Windows settings pages, borderless and scaled game windows, WinRust integration, and optional Antigravity usage-limit reporting.
 - Technologies: Rust, Win32, and Windows APIs.
 - Case study: https://corelocked.github.io/projects/smooth-fork/info
 - Fork: https://github.com/Corelocked/smooth
